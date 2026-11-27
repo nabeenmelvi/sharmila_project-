@@ -92,7 +92,7 @@ def evaluate_predictions(runs: List[Dict[str, Any]], k_values: List[int] = [1, 3
             ndcgs = []
 
             for row in runs:
-                preds = row.get(pred_key, [])
+                preds = list(dict.fromkeys(row.get(pred_key, [])))
                 gts = row.get("ground_truth_pmids", [])
                 if not gts:
                     continue

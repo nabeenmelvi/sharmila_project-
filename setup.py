@@ -14,6 +14,7 @@ setup(
         "biopython>=1.81",
         "pandas>=2.0.0",
         "numpy>=1.24.0",
+        "scipy>=1.11.0",
         "tqdm>=4.66.0",
         "scikit-learn>=1.3.0",
         "requests>=2.31.0",

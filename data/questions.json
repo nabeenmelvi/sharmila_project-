@@ -1,0 +1,950 @@
+[
+  {
+    "id": "q9",
+    "question": "What are the potential health consequences of chronic stress, particularly for individuals with diabetes?",
+    "expected_answer": "Chronic stress has been linked to an increased risk of developing type 2 diabetes, and may also have detrimental effects on individuals with existing diabetes.",
+    "ground_truth_pmids": [
+      "23270279"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "other",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q60",
+    "question": "What is the relationship between serum brain-derived neurotrophic factor (BDNF) levels and diabetes mellitus (DM), including its subgroups such as type 2 DM, DM with depression, and diabetic retinopathy?",
+    "expected_answer": "Serum BDNF levels are significantly lower in patients with DM, including its subgroups, compared to controls.",
+    "ground_truth_pmids": [
+      "36787304"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q27",
+    "question": "What are the implications of improved life expectancy in patients with hemophilia on their overall health and well-being?",
+    "expected_answer": "Patients with hemophilia can live up to around 70 years of age, but are at risk of comorbidities such as obesity, hypertension, and cardiovascular or metabolic diseases.",
+    "ground_truth_pmids": [
+      "37254730"
+    ],
+    "topic": "hypertension",
+    "stratum": "other",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q69",
+    "question": "How do the names of diseases come to be and what do they actually mean?",
+    "expected_answer": "The name of a disease, such as diabetes mellitus, is derived from a combination of Greek and Latin words, with 'diabetes' meaning 'the sweet factor that goes through...' and 'mellitus' meaning 'honey'.",
+    "ground_truth_pmids": [
+      "33573385"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "other",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q59",
+    "question": "Is there an increased risk of developing diabetes in patients with heart failure?",
+    "expected_answer": "Yes, several reports suggest that heart failure may predispose to diabetes, and a high rate of insulin resistance in heart failure supports this connection.",
+    "ground_truth_pmids": [
+      "24174218"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q16",
+    "question": "Can exposure to blue light through blue glass have an immediate impact on blood pressure in hypertensive patients?",
+    "expected_answer": "Exposure to blue light through blue glass was found to have a significant impact on reducing systolic blood pressure and pulse rate in hypertensive patients.",
+    "ground_truth_pmids": [
+      "39529273"
+    ],
+    "topic": "hypertension",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q17",
+    "question": "How do I balance the need to control hypertension in older adults with their unique medical, cognitive, psychosocial, and functional heterogeneity, and when might I consider deprescribing their blood pressure medications?",
+    "expected_answer": "When considering treatment goals for older adults with hypertension, it's essential to understand the various guidelines available and appreciate the individual patient's unique characteristics, and to consider deprescribing medications when their risks begin to outweigh their benefits.",
+    "ground_truth_pmids": [
+      "36210080"
+    ],
+    "topic": "hypertension",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q31",
+    "question": "What are the updated clinical practice guidelines for the use of SGLT-2 inhibitors in adults with kidney disease, and what are the key recommendations for their use in specific medical conditions and future research?",
+    "expected_answer": "The updated guidelines recommend the use of SGLT-2 inhibitors for kidney and cardiovascular clinical benefits, and provide recommendations for their use in type 1 diabetes, kidney transplants, and heart failure, as well as suggestions for future research.",
+    "ground_truth_pmids": [
+      "37880609"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q62",
+    "question": "Does initiating angiotensin II receptor blockers (ARBs) early after kidney transplantation have any benefits or drawbacks compared to starting them later, in terms of blood pressure control and kidney function?",
+    "expected_answer": "Early initiation of ARBs after kidney transplantation may lead to lower urinary protein levels at 3 months, but does not appear to affect blood pressure control or increase the risk of adverse events such as hyperkalemia, rejection, or hypotension.",
+    "ground_truth_pmids": [
+      "40500643"
+    ],
+    "topic": "hypertension",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q44",
+    "question": "Can serum basal cortisol levels predict the success of bariatric surgery in obese patients, and is there a difference in outcome between diabetic and non-diabetic patients?",
+    "expected_answer": "Serum basal cortisol levels may not predict the success of bariatric surgery, but the result of the 1 mg dexamethasone suppression test may be a predictor of success.",
+    "ground_truth_pmids": [
+      "36111929"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q74",
+    "question": "What is the prevalence of unsuspected urine abnormalities and hypertension in a Cambodian population referred to a medical center?",
+    "expected_answer": "In a Cambodian population referred to a medical center, 53.9% of patients had one or more urinary abnormalities on urinalysis, and 8.9% had abnormal blood pressure measurements.",
+    "ground_truth_pmids": [
+      "25725235"
+    ],
+    "topic": "hypertension",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q1",
+    "question": "What are the recommended approaches to diagnosing and treating hypertension in adults in the Canadian primary care setting, and how can they be implemented to improve hypertension management and reduce cardiovascular risk?",
+    "expected_answer": "The guideline recommends a standardized approach to measuring blood pressure, confirming hypertension with a blood pressure of ≥130/80 mmHg, and targeting a systolic blood pressure <130 mmHg through healthy lifestyle changes and stepwise medication choices.",
+    "ground_truth_pmids": [
+      "40527605"
+    ],
+    "topic": "hypertension",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q13",
+    "question": "What are the practical recommendations for primary care clinicians to improve the management of hypertension in adults in the Canadian population?",
+    "expected_answer": "The recommendations include a standardized method for measuring blood pressure and confirming hypertension, a target systolic blood pressure of <130 mm Hg, and a stepwise approach to selecting medications when pharmacotherapy is necessary.",
+    "ground_truth_pmids": [
+      "40730439"
+    ],
+    "topic": "hypertension",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q30",
+    "question": "Does exercise training have a significant impact on blood pressure variability in adults, particularly in patients with hypertension?",
+    "expected_answer": "Exercise training can improve systolic blood pressure variability, especially in patients with hypertension, with a significant decrease in both daytime and nighttime variability.",
+    "ground_truth_pmids": [
+      "37851627"
+    ],
+    "topic": "hypertension",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q67",
+    "question": "What is the updated approach to managing patients with diabetes and chronic kidney disease, as recommended by the KDIGO 2022 Clinical Practice Guideline?",
+    "expected_answer": "The updated guideline recommends a layered approach to care, starting with lifestyle interventions, self-management, and first-line pharmacotherapy, and adding additional drugs with heart and kidney protection, as well as interventions to control risk factors for CKD progression and cardiovascular events.",
+    "ground_truth_pmids": [
+      "36623286"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "dev"
+  },
+  {
+    "id": "q43",
+    "question": "What are the current evidence-based recommendations for the pharmacologic management of type 2 diabetes in adults, including oral and noninsulin injectable therapies, insulin treatment, and combination injectable therapies?",
+    "expected_answer": "The American Diabetes Association (ADA) provides annual updates to the Standards of Medical Care in Diabetes, which include recommendations for the pharmacologic treatment of adults with type 2 diabetes, emphasizing recent large trials with cardiovascular and renal outcomes.",
+    "ground_truth_pmids": [
+      "32866414"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q49",
+    "question": "What are the recommended approaches to diagnosing and treating hypertension in adults, particularly in the context of primary care in Canada?",
+    "expected_answer": "The guideline recommends a standardized approach to measuring blood pressure and confirming hypertension, with a uniform definition of hypertension as blood pressure ≥ 130/80 mm Hg, and targets a systolic blood pressure < 130 mm Hg for treatment.",
+    "ground_truth_pmids": [
+      "40419299"
+    ],
+    "topic": "hypertension",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q2",
+    "question": "What is the prevalence of hypothyroidism in pregnancy and how does it vary among women from different regions of origin?",
+    "expected_answer": "The prevalence of hypothyroidism in pregnancy was 6.5%, with lower values found in Sub Saharian African women (2.1%) and higher values in those from Asia and the Middle East (8.6%).",
+    "ground_truth_pmids": [
+      "37831694"
+    ],
+    "topic": "hypertension",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q68",
+    "question": "What are the characteristics of outpatient treatment and changes in medication use and costs for diabetic retinopathy patients in the Beijing medical insurance system over a 3-year period?",
+    "expected_answer": "Patients with retinopathy have more complications, use more medications, and have higher annual total drug costs compared to those without retinopathy, with a notable decrease in cost from 2016 to 2018 despite an increase in medication use.",
+    "ground_truth_pmids": [
+      "37355099"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q36",
+    "question": "What is the estimated prevalence of Small Intestine Bacterial Overgrowth (SIBO) in patients with diabetes, and is there an association between SIBO and diabetes?",
+    "expected_answer": "The estimated prevalence of SIBO in diabetic patients is 29%, and the risk of SIBO in diabetic patients is 2.91 times higher than that in patients without diabetes.",
+    "ground_truth_pmids": [
+      "35086065"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q55",
+    "question": "What are the characteristics of diabetes associated with Werner syndrome, and how should it be managed?",
+    "expected_answer": "Diabetes associated with Werner syndrome is marked by accumulated visceral fat and high insulin resistance, and can be effectively managed with thiazolidine derivatives, metformin, and potentially new antidiabetic drugs, as well as diet and exercise therapy.",
+    "ground_truth_pmids": [
+      "33169495"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q79",
+    "question": "What glucose-lowering agents have been proven to reduce adverse cardiovascular outcomes in patients with type 2 diabetes, and how can I safely prescribe and monitor them in my patients?",
+    "expected_answer": "Empagliflozin and liraglutide have been shown to reduce cardiovascular events, and other glucose-lowering agents have been demonstrated to have cardiovascular safety.",
+    "ground_truth_pmids": [
+      "28668144"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q14",
+    "question": "What are the predictive factors of postoperative blood pressure abnormalities in patients undergoing minor-to-moderate surgery, particularly in relation to left ventricular diastolic function?",
+    "expected_answer": "Left ventricular diastolic dysfunction, increased insulin resistance, boosted systolic blood pressure at hospitalization, and prolonged operation time are risk factors of postoperative blood pressure abnormalities, especially hypertension.",
+    "ground_truth_pmids": [
+      "30369572"
+    ],
+    "topic": "hypertension",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q23",
+    "question": "What are the potential benefits and applications of SGLT2 inhibitors beyond their initial use in diabetes management?",
+    "expected_answer": "SGLT2 inhibitors have been shown to have benefits in cardiovascular health, kidney disease, hypertension, and may have potential applications in cancer treatment.",
+    "ground_truth_pmids": [
+      "39820921"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q20",
+    "question": "What is the timing and impact of cardiovascular disease and chronic kidney disease diagnoses on healthcare resource utilization and costs in patients with type 2 diabetes initiating first-line oral antidiabetes drug therapy?",
+    "expected_answer": "In patients with type 2 diabetes initiating first-line oral antidiabetes drug therapy, most first cardiovascular disease and chronic kidney disease diagnoses occur within 2 years, and are associated with a 31% increase in average annualized visits and a 75% increase in annualized payer costs.",
+    "ground_truth_pmids": [
+      "34405521"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q15",
+    "question": "How can we improve the integration of home-monitored blood pressure data into electronic health records to support more accurate hypertension diagnosis and management?",
+    "expected_answer": "Using handwritten tables for home-monitored blood pressure data can hinder integration into electronic health records, but employing user-centered design principles to develop prototypes for blood pressure data visualization can help harmonize disparate data sources.",
+    "ground_truth_pmids": [
+      "38269664"
+    ],
+    "topic": "hypertension",
+    "stratum": "other",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q65",
+    "question": "What is the relationship between birth weight and the development of hypertension in later life?",
+    "expected_answer": "Low and high birth weight can influence weight gain and blood pressure values in childhood and adulthood, with a significant body of evidence supporting the link between low birth weight and hypertension.",
+    "ground_truth_pmids": [
+      "26049389"
+    ],
+    "topic": "hypertension",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q10",
+    "question": "Does baseline glucagon level influence the efficacy of acarbose and metformin in newly diagnosed type 2 diabetes patients?",
+    "expected_answer": "Higher baseline glucagon levels were associated with greater glucose-lowering efficacy of acarbose, but not metformin, at 24 and 48 weeks.",
+    "ground_truth_pmids": [
+      "40319921"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q71",
+    "question": "What are the current dietary recommendations for patients with type 1 diabetes and how have they impacted patient health?",
+    "expected_answer": "Current dietary recommendations for type 1 diabetes include consideration of the glycaemic index and glycaemic load, and dietary education is an integral part of therapeutic management.",
+    "ground_truth_pmids": [
+      "38031833"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q11",
+    "question": "What are the newer classes of hypoglycemic agents and their current status in clinical trials, and how might they be managed perioperatively?",
+    "expected_answer": "Newer classes of hypoglycemic agents include medications currently in phase 2 and 3 clinical trials, and perioperative management should be approached based on pharmacokinetics and principles of medication management.",
+    "ground_truth_pmids": [
+      "38278591"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q3",
+    "question": "What are the compensatory mechanisms that occur in chronic heart failure and how are they managed pharmacologically?",
+    "expected_answer": "Chronic heart failure is caused by a failure of the heart to pump blood effectively, leading to a range of distressing symptoms, and is commonly linked to coronary heart disease and hypertension, which are managed through the manipulation of compensatory mechanisms with pharmacological interventions.",
+    "ground_truth_pmids": [
+      "35875839"
+    ],
+    "topic": "hypertension",
+    "stratum": "other",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q7",
+    "question": "What are the recommended strategies for managing preexisting diabetes in pregnancy to reduce maternal and neonatal adverse outcomes?",
+    "expected_answer": "The guidelines suggest asking about pregnancy intention at every reproductive, diabetes, and primary care visit, and using contraception when pregnancy is not desired, among other recommendations.",
+    "ground_truth_pmids": [
+      "40652450"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q21",
+    "question": "What components should be included in an insulin stewardship programme to ensure effective and safe use of insulin in healthcare settings?",
+    "expected_answer": "An insulin stewardship programme should include the rationale, components, and potential monitoring tools of insulin stewardship, such as glycaemic management and patient care.",
+    "ground_truth_pmids": [
+      "35157687"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "other",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q19",
+    "question": "What are the current clinical practice guidelines for bariatric procedures, including recommendations for procedure selection, perioperative care, and management of complications in patients with obesity?",
+    "expected_answer": "Bariatric procedures remain a safe and effective intervention for higher-risk patients with obesity, and a team approach to perioperative care is mandatory, with special attention to nutritional and metabolic issues.",
+    "ground_truth_pmids": [
+      "31682518"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q35",
+    "question": "What are the key factors contributing to the pathogenesis of type 2 diabetes mellitus and how can we control its epidemic?",
+    "expected_answer": "Type 2 diabetes mellitus is characterized by hyperglycemia, insulin resistance, and relative impairment in insulin secretion, and is influenced by both genetic and environmental factors, such as obesity and aging.",
+    "ground_truth_pmids": [
+      "24010754"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q47",
+    "question": "What are the current therapeutic options for managing type 2 diabetes and their potential benefits?",
+    "expected_answer": "Type 2 diabetes is managed with lifestyle, oral therapies, non-insulin-based injectables, and subsequently insulin, with some therapies also providing cardiorenal protection.",
+    "ground_truth_pmids": [
+      "35907634"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q39",
+    "question": "What are the current treatment guidelines and definitions for the spectrum of hypertensive disease, and how can clinicians differentiate between patients with hypertension and those with hypertensive emergencies?",
+    "expected_answer": "The number of emergency department visits related to hypertensive emergencies has increased, and clear protocols are needed to manage this patient population, with a focus on differentiating between hypertension and hypertensive emergencies.",
+    "ground_truth_pmids": [
+      "37207312"
+    ],
+    "topic": "hypertension",
+    "stratum": "other",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q73",
+    "question": "What is the comparative effectiveness of dihydropyridine calcium channel blockers (CCBs) versus other antihypertensive classes in reducing blood pressure and preventing cardiovascular events in Eastern Asian patients with hypertension?",
+    "expected_answer": "CCBs were found to have a greater 24-h blood pressure reduction compared to other classes of antihypertensive drugs, with a weighted mean difference of 5 mm Hg systolic and 3 mm Hg diastolic, and provided superior protection against stroke and myocardial infarction.",
+    "ground_truth_pmids": [
+      "21228778"
+    ],
+    "topic": "hypertension",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q53",
+    "question": "What are the current trends and recommendations for evaluating and managing hypertension in children and adolescents, given the increasing prevalence of the condition and its associated target-organ damage?",
+    "expected_answer": "The prevalence of hypertension in children and adolescents is increasing, particularly due to the childhood obesity epidemic, and clinicians should be aware of the frequency of hypertensive target-organ damage, including vascular, cardiac, and renal effects, when evaluating and managing hypertension in this population.",
+    "ground_truth_pmids": [
+      "20164767"
+    ],
+    "topic": "hypertension",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q57",
+    "question": "What are the current prevalence rates of overweight and obesity, and how have they changed since 1980?",
+    "expected_answer": "More than 30% of the world's population is overweight or obese, which is double the percentage in 1980.",
+    "ground_truth_pmids": [
+      "32841116"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "other",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q34",
+    "question": "Can shared care combined with telecare improve glycemic control in type 2 diabetic patients in underserved rural communities?",
+    "expected_answer": "Shared care combined with telecare significantly reduced HbA1c levels in type 2 diabetic patients with poor glycemic control, with a mean decrease of 0.7% compared to 0.1% in the usual-care group.",
+    "ground_truth_pmids": [
+      "24320193"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q54",
+    "question": "What is the effectiveness of digital health interventions, such as mobile health and telehealth, in improving clinical outcomes for patients with hypertension compared to standard care?",
+    "expected_answer": "Digital health interventions, including mobile health and telehealth, have been shown to significantly decrease systolic and diastolic blood pressure in hypertensive patients, and improve medication adherence and blood pressure control.",
+    "ground_truth_pmids": [
+      "38973553"
+    ],
+    "topic": "hypertension",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q64",
+    "question": "Does following the DASH diet with caloric restriction reduce the prevalence of metabolic syndrome in patients with schizophrenia?",
+    "expected_answer": "No significant differences in the prevalence of metabolic syndrome and its features were found between patients with schizophrenia who followed the DASH diet with caloric restriction and those who followed a standard hospital diet.",
+    "ground_truth_pmids": [
+      "31817080"
+    ],
+    "topic": "hypertension",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q45",
+    "question": "What impact does an 8-hour diabetic education program have on glycemic control and weight in adults with type 2 diabetes?",
+    "expected_answer": "Adults with type 2 diabetes who participated in an 8-hour diabetic education program demonstrated decreased levels of mean A1C and mean weight postintervention.",
+    "ground_truth_pmids": [
+      "36469876"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "other",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q32",
+    "question": "Does insulin treatment have a protective effect on muscle mass in patients with type 2 diabetes?",
+    "expected_answer": "Insulin treatment was shown to be protective against the annual decline of skeletal muscle index (SMI) in patients with type 2 diabetes, and was associated with a significant increase in 1-year change in SMI compared to non-insulin-treated patients.",
+    "ground_truth_pmids": [
+      "28246927"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q12",
+    "question": "Is there an association between diabetes and anxiety disorders or elevated anxiety symptoms in adults?",
+    "expected_answer": "Yes, diabetes is associated with an increased likelihood of having anxiety disorders and elevated anxiety symptoms, with pooled odds ratios of 1.25 and 1.48, respectively.",
+    "ground_truth_pmids": [
+      "23332522"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q58",
+    "question": "Does a nursing appointment intervention improve the cardiometabolic profile of individuals with type 2 Diabetes Mellitus?",
+    "expected_answer": "A nursing appointment intervention consisting of three bimonthly appointments and two phone calls over five months resulted in significant improvements in glycated hemoglobin and systolic blood pressure levels in individuals with type 2 Diabetes Mellitus.",
+    "ground_truth_pmids": [
+      "28562792"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q72",
+    "question": "Is there a significant difference in circulating spexin levels between patients with Type 2 diabetes mellitus and healthy controls?",
+    "expected_answer": "Yes, patients with Type 2 diabetes mellitus have significantly lower circulating spexin levels compared to healthy controls, with a standardized mean difference of -2.32 (95% CI: -3.32, -1.31).",
+    "ground_truth_pmids": [
+      "42039133"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q29",
+    "question": "What are the key factors and considerations for managing hypertension in cancer patients, given their increased cardiovascular and mortality risk?",
+    "expected_answer": "Hypertension in cancer patients is attributed to various factors, including genetics, age, type of tumor, and cancer-related treatments, and requires appropriate identification and treatment to mitigate associated risks.",
+    "ground_truth_pmids": [
+      "35347929"
+    ],
+    "topic": "hypertension",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q48",
+    "question": "How does metabolic flexibility, as measured by changes in the respiratory exchange ratio during hyperinsulinaemic clamps, differ between lean, overweight/obese, and type 2 diabetes populations?",
+    "expected_answer": "Metabolic flexibility, as measured by changes in the respiratory exchange ratio during hyperinsulinaemic clamps, is higher in lean individuals compared to overweight/obese and type 2 diabetes groups, with a significant association between BMI and metabolic flexibility.",
+    "ground_truth_pmids": [
+      "40318136"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q76",
+    "question": "What is the minimum intensity of isometric exercise training required to produce a clinically meaningful reduction in systolic blood pressure in normotensive individuals?",
+    "expected_answer": "In a group of normotensive participants, training at 5% or 10% of maximal contraction intensity resulted in clinically meaningful, but not statistically significant, reductions in systolic blood pressure of -4.04 mm Hg and -5.62 mm Hg, respectively, after 6 weeks of training.",
+    "ground_truth_pmids": [
+      "27070747"
+    ],
+    "topic": "hypertension",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q28",
+    "question": "Is there an association between genetic ancestry and resistant hypertension in patients with stage II hypertension?",
+    "expected_answer": "No association was found between genetic ancestry and resistant hypertension in Brazilian patients, although a statistically suggestive association was observed in the brown patient group, specifically with increased African ancestry.",
+    "ground_truth_pmids": [
+      "32001805"
+    ],
+    "topic": "hypertension",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q24",
+    "question": "Is there a relationship between the neutrophil-to-lymphocyte ratio (NLR) and glycemic control in patients with type 2 diabetes mellitus (T2DM)?",
+    "expected_answer": "A meta-analysis of 13 studies found a significant association between high NLR values and poor glycemic control in T2DM patients, with a standardized mean difference of 0.79 and an odds ratio of 1.50.",
+    "ground_truth_pmids": [
+      "37305430"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q52",
+    "question": "What patient characteristics are associated with aspirin resistance in hypertensive patients?",
+    "expected_answer": "Female gender, higher creatinine levels, and lower platelet count are associated with aspirin resistance in hypertensive patients.",
+    "ground_truth_pmids": [
+      "20883232"
+    ],
+    "topic": "hypertension",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q8",
+    "question": "What factors are associated with mortality in patients with COVID-19 who require invasive mechanical ventilation?",
+    "expected_answer": "The presence of Type 2 Diabetes Mellitus and a positive C-reactive protein value were strongly associated with mortality.",
+    "ground_truth_pmids": [
+      "34601537"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q18",
+    "question": "What is the relationship between dairy food intake and the development of elevated blood pressure in adults, and are there differences in this relationship depending on the type of dairy food consumed?",
+    "expected_answer": "A meta-analysis of five cohort studies found that low-fat dairy foods and fluid dairy foods are inversely associated with the risk of elevated blood pressure, with relative risks of 0.84 and 0.92, respectively.",
+    "ground_truth_pmids": [
+      "21307883"
+    ],
+    "topic": "hypertension",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q22",
+    "question": "What are the risk factors in patients with prediabetes that can lead to the progression of impaired glucose tolerance in the form of type 2 diabetes mellitus?",
+    "expected_answer": "The study found that cases of type 2 diabetes mellitus were detected in both groups of patients with prediabetes, but there was no statistically significant difference in indicators between the groups.",
+    "ground_truth_pmids": [
+      "37589111"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q42",
+    "question": "Does remote follow-up by pharmacists have a significant impact on reducing blood pressure levels in patients with hypertension?",
+    "expected_answer": "Remote follow-up by pharmacists reduced systolic blood pressure levels by a mean of 7.35 mmHg compared to control groups.",
+    "ground_truth_pmids": [
+      "38291114"
+    ],
+    "topic": "hypertension",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q63",
+    "question": "What factors are associated with increased awareness of hypertension among hypertensive patients, and how can we effectively promote awareness of hypertension in our patients?",
+    "expected_answer": "Visiting a health facility was found to be a very effective way of increasing awareness of hypertension among hypertensive patients.",
+    "ground_truth_pmids": [
+      "26652684"
+    ],
+    "topic": "hypertension",
+    "stratum": "other",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q4",
+    "question": "How well does the Framingham Risk Score for Hypertension perform in predicting the 4-year incidence of hypertension in a Brazilian population?",
+    "expected_answer": "The Framingham Risk Score for Hypertension has an acceptable performance in the Brazilian population, with good discrimination and calibration, but tends to underestimate the risk of new onset hypertension and overestimate the risk of no hypertension.",
+    "ground_truth_pmids": [
+      "32304277"
+    ],
+    "topic": "hypertension",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q50",
+    "question": "What is the most common subtype of psoriasis and its associated comorbidities in a tertiary hospital in Mexico City?",
+    "expected_answer": "Plaque psoriasis is the most frequent subtype, and the main comorbidities are dyslipidemia and hypertension.",
+    "ground_truth_pmids": [
+      "40000444"
+    ],
+    "topic": "hypertension",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q56",
+    "question": "Are patients with type 2 diabetes treated with SGLT2 inhibitors more likely to be diagnosed with diabetic ketoacidosis (DKA) despite not meeting the diagnostic criteria?",
+    "expected_answer": "Yes, patients treated with SGLT2 inhibitors were significantly less likely to meet the diagnostic criteria for DKA compared to those not treated with SGLT2 inhibitors, with 56% and 63% of patients in the SGLT2i cohort meeting the JBDS and AACE/ACE criteria, respectively, compared to 72% and 82% in the non-SGLT2i cohort.",
+    "ground_truth_pmids": [
+      "38516324"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q46",
+    "question": "For Spanish-speaking Mexican American adults with type 2 diabetes, is there a difference in the effectiveness of diabetes self-management programs led by registered nurses versus community health workers?",
+    "expected_answer": "No significant difference was found in the effectiveness of diabetes self-management programs led by registered nurses versus community health workers for Spanish-speaking Mexican American adults with type 2 diabetes, with both groups showing similar improvements in diabetes self-management behaviors.",
+    "ground_truth_pmids": [
+      "37593833"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q37",
+    "question": "What dietary components and natural products have been shown to have a clinically significant antihypertensive effect and could be suggested to patients with high-normal blood pressure?",
+    "expected_answer": "Beetroot juice has the most convincing evidence of antihypertensive effect, and antioxidant-rich beverages, magnesium, potassium, and vitamin C supplements, as well as soy isoflavones, resveratrol, and melatonin, may also be considered.",
+    "ground_truth_pmids": [
+      "31977574"
+    ],
+    "topic": "hypertension",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q25",
+    "question": "What is the recommended risk model for estimating 10-year risk of cardiovascular disease and what is the new threshold for initiating antihypertensive therapy in patients with stage 1 hypertension?",
+    "expected_answer": "The Predicting Risk of Cardiovascular Disease Events equations are recommended for estimating 10-year risk of total cardiovascular disease, and the new threshold for initiating antihypertensive therapy is a 10-year risk of cardiovascular disease of ≥7.5%.",
+    "ground_truth_pmids": [
+      "40875802"
+    ],
+    "topic": "hypertension",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q80",
+    "question": "Can we use optical coherence tomography angiography to predict the risk of early diabetic retinopathy in patients with diabetes?",
+    "expected_answer": "Yes, decreased vessel density measured by optical coherence tomography angiography is associated with a higher risk of diabetic retinopathy, with an odds ratio of 1.24, and eyes with a vessel density of <50% have an odds ratio of 4.55 for diabetic retinopathy.",
+    "ground_truth_pmids": [
+      "29944602"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q33",
+    "question": "Does intravascular laser irradiation of blood have a significant effect on serum blood sugar levels in diabetic type 2 patients?",
+    "expected_answer": "Yes, serum blood sugar levels decreased significantly after intravascular laser irradiation of blood with both red and blue lights.",
+    "ground_truth_pmids": [
+      "25304768"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "other",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q61",
+    "question": "What are the current pharmacotherapies for managing systemic hypertension in pediatric cardiac ICU patients, and what are their safety and efficacy profiles in this population?",
+    "expected_answer": "The current pharmacotherapies for managing systemic hypertension in pediatric cardiac ICU patients are generally safe and efficacious, but there is limited large, prospective data on their safety and efficacy in this population.",
+    "ground_truth_pmids": [
+      "26945324"
+    ],
+    "topic": "hypertension",
+    "stratum": "guideline",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q70",
+    "question": "Does time-restricted eating have a significant impact on sleep quality in adults with type 2 diabetes compared to calorie restriction and controls?",
+    "expected_answer": "No, time-restricted eating had no effect on sleep quality, duration, insomnia severity, or risk of obstructive sleep apnea in patients with type 2 diabetes over 6 months.",
+    "ground_truth_pmids": [
+      "39203878"
+    ],
+    "topic": "type2_diabetes",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q51",
+    "question": "What is the likely diagnosis for a 73-year-old hypertensive patient with new-onset polycythemia and no evidence of primary or secondary causes?",
+    "expected_answer": "The patient likely had Gaisbock's syndrome, a relative polycythemia caused by a contraction of the intravascular fluid space, which was possibly exacerbated by smoking or diuretic use.",
+    "ground_truth_pmids": [
+      "34585896"
+    ],
+    "topic": "hypertension",
+    "stratum": "other",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q66",
+    "question": "Is there an association between endothelial nitric oxide synthase (eNOS) intron 4a/b gene polymorphisms and an increased risk of hypertension in the general population?",
+    "expected_answer": "Yes, eNOS intron 4a/b gene polymorphisms are significantly associated with increased susceptibility to hypertension in the overall population.",
+    "ground_truth_pmids": [
+      "34851752"
+    ],
+    "topic": "hypertension",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q40",
+    "question": "Can a community-based program that utilizes social cognitive theory improve self-management strategies among people living with hypertension?",
+    "expected_answer": "A 12-week program based on social cognitive theory increased perceived self-efficacy and outcome expectancy, and decreased diastolic blood pressure in hypertensive individuals.",
+    "ground_truth_pmids": [
+      "24964689"
+    ],
+    "topic": "hypertension",
+    "stratum": "rct",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q41",
+    "question": "What is the optimal timing for administering antihypertensive medications in terms of blood pressure control and cardiovascular outcomes?",
+    "expected_answer": "Research suggests that nighttime dosing may achieve better blood pressure control and lower cardiovascular events, but the evidence is not conclusive and individualization of treatment timing is recommended.",
+    "ground_truth_pmids": [
+      "37451389"
+    ],
+    "topic": "hypertension",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q77",
+    "question": "What are the key components and considerations for implementing interventional decentralised telemonitoring (idTM) in a clinical setting?",
+    "expected_answer": "Interventional decentralised telemonitoring (idTM) involves the transfer of telemetrical medical data, alarm conditions, and intervention algorithms to control and optimize therapy, with the quality of the telemedical application determined by the medical quality of the derived actions.",
+    "ground_truth_pmids": [
+      "25587892"
+    ],
+    "topic": "hypertension",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q78",
+    "question": "What is the relationship between sleep duration and the risk of developing hypertension in adults, and are there any age or sex differences in this association?",
+    "expected_answer": "Short sleep duration is associated with an increased risk of prevalent hypertension, especially among subjects younger than 65 years and females, and long sleep duration may also be associated with an increased risk of prevalent hypertension among subjects younger than 65 years.",
+    "ground_truth_pmids": [
+      "22763475"
+    ],
+    "topic": "hypertension",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q6",
+    "question": "What is the comparative efficacy of renal denervation, adjusted medications, and their combination in reducing blood pressure in patients with resistant hypertension?",
+    "expected_answer": "Renal denervation significantly reduced blood pressure in unblinded studies, but not in blinded studies, and was equivalent to adjusted medications, with combined therapy potentially offering an additional benefit.",
+    "ground_truth_pmids": [
+      "27472671"
+    ],
+    "topic": "hypertension",
+    "stratum": "systematic_review",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q26",
+    "question": "Is bradycardia without hypertension a common presenting sign in patients with ventriculoperitoneal shunt malfunction?",
+    "expected_answer": "No, bradycardia without hypertension is not a common presenting sign in patients with ventriculoperitoneal shunt malfunction, as it was not significantly different between the shunt pathology and control groups.",
+    "ground_truth_pmids": [
+      "32011556"
+    ],
+    "topic": "hypertension",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q38",
+    "question": "What are the predictors of hypertension in children with Wilms tumour, and how does it impact their renal function?",
+    "expected_answer": "Central tumour localisation and younger patient age are significant predictors of hypertension, and hypertension at presentation does not affect renal function at the end of follow-up.",
+    "ground_truth_pmids": [
+      "40707134"
+    ],
+    "topic": "hypertension",
+    "stratum": "observational",
+    "reviewed": true,
+    "split": "test"
+  },
+  {
+    "id": "q5",
+    "question": "What are some essential steps to take in the workplace to ensure the health and safety of employees with hypertension?",
+    "expected_answer": "Implementing activities to enhance awareness of hypertension, ensuring regular periodic examinations, and establishing necessary precautions in the workplace are crucial.",
+    "ground_truth_pmids": [
+      "38465534"
+    ],
+    "topic": "hypertension",
+    "stratum": "review",
+    "reviewed": true,
+    "split": "test"
+  }
+]

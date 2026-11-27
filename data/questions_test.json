@@ -1,0 +1,38 @@
+[
+  {
+    "id": "q2",
+    "question": "Is there an association between the neutrophil-to-lymphocyte ratio (NLR) and all-cause mortality in patients with chronic kidney disease-related pulmonary hypertension?",
+    "expected_answer": "Yes, an elevated NLR was significantly associated with all-cause mortality in hospitalized patients with CKD-related PH, with a hazard ratio of 3.100 for NLR >4.3 compared to NLR ≤4.3.",
+    "ground_truth_pmids": [
+      "39496051"
+    ],
+    "topic": "hypertension",
+    "stratum": "observational",
+    "reviewed": false,
+    "split": "dev"
+  },
+  {
+    "id": "q1",
+    "question": "What are the key recommendations and innovations in the 2024 European Society of Hypertension clinical practice guidelines for the management of arterial hypertension, and how do they impact clinical practice in Spain?",
+    "expected_answer": "The 2024 ESH guidelines maintain previous thresholds for defining hypertension and therapeutic objectives, and recommend initiating pharmacological treatment based on blood pressure values, cardiovascular risk, and presence of organic damage, with new tables for estimating fragility and precise monitoring recommendations.",
+    "ground_truth_pmids": [
+      "39567318"
+    ],
+    "topic": "hypertension",
+    "stratum": "guideline",
+    "reviewed": false,
+    "split": "test"
+  },
+  {
+    "id": "q3",
+    "question": "When evaluating a patient with high blood pressure, what other cardiometabolic risk factors should I consider and address?",
+    "expected_answer": "The patient's evaluation should include consideration of obesity, insulin resistance, altered lipid metabolism, and other risk factors, as these can contribute to endothelial dysfunction and increase the risk of cardiovascular morbidity and mortality.",
+    "ground_truth_pmids": [
+      "23189879"
+    ],
+    "topic": "hypertension",
+    "stratum": "other",
+    "reviewed": false,
+    "split": "test"
+  }
+]

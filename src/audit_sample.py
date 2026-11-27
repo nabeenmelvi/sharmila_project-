@@ -1,0 +1,275 @@
+"""Generate, label interactively, and score a blinded human reliability audit (50 claims + 20 answers).
+
+Usage:
+    python src/audit_sample.py --generate     # create blinded CSV sheets in results/
+    python src/audit_sample.py --interactive  # label claims & answers one by one in terminal (resumable)
+    python src/audit_sample.py --score        # compute % agreement & Cohen's kappa after labeling
+"""
+import argparse
+import json
+import random
+import re
+import sys
+import textwrap
+from pathlib import Path
+from typing import Dict, List
+
+import pandas as pd
+from sklearn.metrics import cohen_kappa_score
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+try:
+    from src.chunk_embed import chunk_text
+    from src.pipeline import CITE_RE, SYSTEMS, split_sentences, strip_citations
+except ImportError:
+    from chunk_embed import chunk_text
+    from pipeline import CITE_RE, SYSTEMS, split_sentences, strip_citations
+
+RESULTS_DIR = BASE_DIR / "results"
+RUNS_DIR = RESULTS_DIR / "runs"
+
+CLAIMS_CSV = RESULTS_DIR / "human_audit_claims.csv"
+CLAIMS_KEY_CSV = RESULTS_DIR / "human_audit_claims_key.csv"
+ANSWERS_CSV = RESULTS_DIR / "human_audit_answers.csv"
+ANSWERS_KEY_CSV = RESULTS_DIR / "human_audit_answers_key.csv"
+
+
+def _tokens(text: str) -> set:
+    return set(re.findall(r"[a-z0-9]{3,}", text.lower()))
+
+
+def generate_samples(split: str = "test", n_claims: int = 50, n_answers: int = 20, seed: int = 42) -> None:
+    rng = random.Random(seed)
+    questions = {q["id"]: q for q in json.load(open(BASE_DIR / "data" / "questions.json", encoding="utf-8"))}
+    docs = {d["pmid"]: d for d in json.load(open(BASE_DIR / "data" / "pubmed_abstracts.json", encoding="utf-8"))}
+
+    # --- 1. Sample 50 answer sentences stratified across available systems ---
+    candidates_by_sys: Dict[str, List[Dict]] = {}
+    for sys_name in SYSTEMS:
+        path = RUNS_DIR / f"{sys_name}_{split}.jsonl"
+        if not path.exists():
+            continue
+        rows = [json.loads(l) for l in open(path, encoding="utf-8") if l.strip()]
+        pool_items = []
+        for r in rows:
+            qid = r["question_id"]
+            q = questions[qid]
+            evidence_texts = [c["chunk_text"] for c in r.get("contexts", [])]
+            for pmid in q["ground_truth_pmids"]:
+                if pmid in docs:
+                    evidence_texts += chunk_text(f"{docs[pmid]['title']}. {docs[pmid]['abstract']}")
+            evidence_texts = list(dict.fromkeys(evidence_texts))
+
+            for s in split_sentences(strip_citations(r["answer"])):
+                if "not sufficient" in s.lower():
+                    continue
+                st = _tokens(s)
+                ranked = sorted(evidence_texts, key=lambda t: len(st & _tokens(t)), reverse=True)
+                snippet = " | ".join(ranked[:3])
+                pool_items.append({
+                    "system": sys_name,
+                    "question_id": qid,
+                    "question": q["question"],
+                    "claim_sentence": s,
+                    "top_evidence_passages": snippet,
+                })
+        rng.shuffle(pool_items)
+        candidates_by_sys[sys_name] = pool_items
+
+    picked_claims: List[Dict] = []
+    sys_keys = sorted(candidates_by_sys)
+    while len(picked_claims) < n_claims and any(candidates_by_sys.values()):
+        for s in sys_keys:
+            if candidates_by_sys[s] and len(picked_claims) < n_claims:
+                picked_claims.append(candidates_by_sys[s].pop())
+
+    rng.shuffle(picked_claims)
+    blind_claims, key_claims = [], []
+    for idx, item in enumerate(picked_claims, 1):
+        sid = f"C{idx:02d}"
+        blind_claims.append({
+            "sample_id": sid,
+            "question": item["question"],
+            "claim_sentence": item["claim_sentence"],
+            "top_evidence_passages": item["top_evidence_passages"],
+            "human_supported": "",  # Fill with 1 (supported) or 0 (unsupported)
+        })
+        key_claims.append({
+            "sample_id": sid,
+            "system": item["system"],
+            "question_id": item["question_id"],
+        })
+
+    pd.DataFrame(blind_claims).to_csv(CLAIMS_CSV, index=False)
+    pd.DataFrame(key_claims).to_csv(CLAIMS_KEY_CSV, index=False)
+
+    # --- 2. Sample 20 judged answers across systems ---
+    per_q_path = RESULTS_DIR / f"per_question_{split}.csv"
+    if per_q_path.exists():
+        df_q = pd.read_csv(per_q_path)
+        run_ans = {}
+        for sys_name in SYSTEMS:
+            p = RUNS_DIR / f"{sys_name}_{split}.jsonl"
+            if p.exists():
+                for l in open(p, encoding="utf-8"):
+                    if l.strip():
+                        r = json.loads(l)
+                        run_ans[(sys_name, r["question_id"])] = r["answer"]
+
+        ans_by_sys = {}
+        for sys_name, g in df_q.groupby("system"):
+            rows_g = g.to_dict("records")
+            rng.shuffle(rows_g)
+            ans_by_sys[sys_name] = rows_g
+
+        picked_ans = []
+        a_keys = sorted(ans_by_sys)
+        while len(picked_ans) < n_answers and any(ans_by_sys.values()):
+            for s in a_keys:
+                if ans_by_sys[s] and len(picked_ans) < n_answers:
+                    picked_ans.append(ans_by_sys[s].pop())
+
+        rng.shuffle(picked_ans)
+        blind_ans, key_ans = [], []
+        for idx, item in enumerate(picked_ans, 1):
+            sid = f"A{idx:02d}"
+            qid = item["question_id"]
+            sys_name = item["system"]
+            blind_ans.append({
+                "sample_id": sid,
+                "question": questions[qid]["question"],
+                "expected_answer": questions[qid]["expected_answer"],
+                "candidate_answer": run_ans.get((sys_name, qid), ""),
+                "human_correctness": "",  # Fill with 1.0 (correct), 0.5 (partial), or 0.0 (incorrect)
+            })
+            key_ans.append({
+                "sample_id": sid,
+                "system": sys_name,
+                "question_id": qid,
+                "judge_correctness": item["correctness"],
+            })
+        pd.DataFrame(blind_ans).to_csv(ANSWERS_CSV, index=False)
+        pd.DataFrame(key_ans).to_csv(ANSWERS_KEY_CSV, index=False)
+
+    print(f"Generated {len(blind_claims)} blinded claims -> {CLAIMS_CSV}")
+    print(f"Generated {n_answers} blinded answers -> {ANSWERS_CSV}")
+
+
+def score_samples(split: str = "test") -> None:
+    if CLAIMS_CSV.exists() and CLAIMS_KEY_CSV.exists():
+        df_h = pd.read_csv(CLAIMS_CSV)
+        df_k = pd.read_csv(CLAIMS_KEY_CSV)
+        merged = pd.merge(df_h, df_k, on="sample_id").dropna(subset=["human_supported"])
+        if len(merged) == 0:
+            print("No human_supported labels filled yet in human_audit_claims.csv")
+        else:
+            try:
+                from src.evaluate_gen import THRESH, audit_support
+                from src.pipeline import VeriMedPipeline
+            except ImportError:
+                from evaluate_gen import THRESH, audit_support
+                from pipeline import VeriMedPipeline
+            pipe = VeriMedPipeline()
+            auto_labels = []
+            for _, row in merged.iterrows():
+                texts = str(row["top_evidence_passages"]).split(" | ")
+                entail, _ = audit_support(pipe, str(row["claim_sentence"]), texts)
+                auto_labels.append(int(entail >= THRESH))
+            human_labels = merged["human_supported"].astype(int).tolist()
+            agree = sum(h == a for h, a in zip(human_labels, auto_labels)) / len(human_labels)
+            kappa = cohen_kappa_score(human_labels, auto_labels)
+            print(f"Claims audited: {len(human_labels)} | Agreement: {agree:.3f} | Cohen's kappa: {kappa:.3f}")
+
+    if ANSWERS_CSV.exists() and ANSWERS_KEY_CSV.exists():
+        df_ah = pd.read_csv(ANSWERS_CSV)
+        df_ak = pd.read_csv(ANSWERS_KEY_CSV)
+        merged_a = pd.merge(df_ah, df_ak, on="sample_id").dropna(subset=["human_correctness"])
+        if len(merged_a) == 0:
+            print("No human_correctness labels filled yet in human_audit_answers.csv")
+        else:
+            h_str = merged_a["human_correctness"].astype(float).astype(str).tolist()
+            j_str = merged_a["judge_correctness"].astype(float).astype(str).tolist()
+            agree_a = sum(h == j for h, j in zip(h_str, j_str)) / len(h_str)
+            kappa_a = cohen_kappa_score(h_str, j_str)
+            print(f"Answers audited: {len(h_str)} | Exact agreement: {agree_a:.3f} | Cohen's kappa: {kappa_a:.3f}")
+
+
+def _wrap(label: str, text: str) -> str:
+    return textwrap.fill(f"{label}: {text}", 100, subsequent_indent="    ")
+
+
+def interactive_audit(split: str = "test") -> None:
+    """Walk through unlabeled claims and answers in the terminal, saving after each entry."""
+    if not CLAIMS_CSV.exists() or not ANSWERS_CSV.exists():
+        generate_samples(split)
+
+    df_c = pd.read_csv(CLAIMS_CSV)
+    todo_c = df_c[df_c["human_supported"].isna()].index.tolist()
+    print(f"\n--- Part 1: Claims ({len(todo_c)} remaining of {len(df_c)}) ---")
+    for n, idx in enumerate(todo_c, 1):
+        row = df_c.loc[idx]
+        print("=" * 100)
+        print(f"[Claim {n}/{len(todo_c)}] {row['sample_id']}")
+        print(_wrap("QUESTION", str(row["question"])))
+        print(_wrap("CLAIM", str(row["claim_sentence"])))
+        for j, p in enumerate(str(row["top_evidence_passages"]).split(" | "), 1):
+            print(_wrap(f"EVIDENCE {j}", p))
+        while True:
+            cmd = input("\nSupported by evidence? [1]=yes  [0]=no  [s]=save & stop > ").strip().lower()
+            if cmd in {"1", "yes", "y"}:
+                df_c.at[idx, "human_supported"] = 1
+                df_c.to_csv(CLAIMS_CSV, index=False)
+                break
+            if cmd in {"0", "no", "n"}:
+                df_c.at[idx, "human_supported"] = 0
+                df_c.to_csv(CLAIMS_CSV, index=False)
+                break
+            if cmd in {"s", "save", "stop", "q", "quit"}:
+                df_c.to_csv(CLAIMS_CSV, index=False)
+                print("Saved claims progress. Run again with --interactive to resume.")
+                return
+
+    df_a = pd.read_csv(ANSWERS_CSV)
+    todo_a = df_a[df_a["human_correctness"].isna()].index.tolist()
+    print(f"\n--- Part 2: Answers ({len(todo_a)} remaining of {len(df_a)}) ---")
+    for n, idx in enumerate(todo_a, 1):
+        row = df_a.loc[idx]
+        print("=" * 100)
+        print(f"[Answer {n}/{len(todo_a)}] {row['sample_id']}")
+        print(_wrap("QUESTION", str(row["question"])))
+        print(_wrap("EXPECTED", str(row["expected_answer"])))
+        print(_wrap("CANDIDATE", str(row["candidate_answer"])))
+        while True:
+            cmd = input("\nCorrectness? [1]=correct  [0.5]=partial  [0]=incorrect  [s]=save & stop > ").strip().lower()
+            if cmd in {"1", "1.0", "0.5", "0", "0.0"}:
+                df_a.at[idx, "human_correctness"] = float(cmd)
+                df_a.to_csv(ANSWERS_CSV, index=False)
+                break
+            if cmd in {"s", "save", "stop", "q", "quit"}:
+                df_a.to_csv(ANSWERS_CSV, index=False)
+                print("Saved answers progress. Run again with --interactive to resume.")
+                return
+
+    print("\nAll labels completed! Scoring agreement...\n")
+    score_samples(split)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--generate", action="store_true")
+    ap.add_argument("--interactive", action="store_true")
+    ap.add_argument("--score", action="store_true")
+    ap.add_argument("--split", default="test")
+    args = ap.parse_args()
+    if args.interactive:
+        interactive_audit(args.split)
+    elif args.score:
+        score_samples(args.split)
+    else:
+        generate_samples(args.split)
+
+
+if __name__ == "__main__":
+    main()
