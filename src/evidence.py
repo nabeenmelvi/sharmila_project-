@@ -66,21 +66,35 @@ def annotate(results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 def rerank(results: List[Dict[str, Any]], top_k: int = 5, a: Optional[float] = None,
            b: Optional[float] = None, c: Optional[float] = None,
-           now_year: Optional[int] = None) -> List[Dict[str, Any]]:
-    """Rerank a candidate pool by relevance + evidence level + recency."""
+           now_year: Optional[int] = None,
+           max_rel_drop: Optional[float] = None) -> List[Dict[str, Any]]:
+    """Rerank a candidate pool by relevance + evidence level + recency.
+
+    If `max_rel_drop` is set (e.g. 0.06), only candidates within `max_rel_drop` of the
+    top cosine similarity are eligible for evidence promotion; remaining slots backfill
+    by raw similarity so off-target guidelines cannot displace an exact match.
+    """
     if not results:
         return []
     a = DEFAULT_WEIGHTS[0] if a is None else a
     b = DEFAULT_WEIGHTS[1] if b is None else b
     c = DEFAULT_WEIGHTS[2] if c is None else c
     annotate(results)
+    best_rel = max(max(0.0, min(1.0, float(r["score"]))) for r in results)
+    eligible, fallback = [], []
     for r in results:
         # Raw cosine similarity (already ~[0,1]). Min-max scaling was rejected: it blows tiny
         # similarity gaps up to 0-vs-1 and lets relevance drown out the evidence level.
         rel = max(0.0, min(1.0, float(r["score"])))
         r["final_score"] = (a * rel + b * LEVEL_WEIGHTS[r["evidence_level"]]
                             + c * recency_score(r.get("year"), now_year))
-    ranked = sorted(results, key=lambda r: r["final_score"], reverse=True)
+        if max_rel_drop is None or rel >= best_rel - max_rel_drop:
+            eligible.append(r)
+        else:
+            fallback.append(r)
+    ranked = sorted(eligible, key=lambda r: r["final_score"], reverse=True)
+    if fallback:
+        ranked.extend(sorted(fallback, key=lambda r: float(r["score"]), reverse=True))
     ranked = unique_by_pmid(ranked)[:top_k]
     for i, r in enumerate(ranked, 1):
         r["rank"] = i

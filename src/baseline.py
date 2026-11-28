@@ -15,9 +15,9 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 try:
-    from src.retrieve import DenseRetriever, BM25Retriever
+    from src.retrieve import DenseRetriever, BM25Retriever, hybrid_search
 except ImportError:
-    from retrieve import DenseRetriever, BM25Retriever
+    from retrieve import DenseRetriever, BM25Retriever, hybrid_search
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -75,8 +75,8 @@ class M2DenseBaseline:
         return results
 
 
-def run_baselines_on_benchmark(questions_file: str = "benchmark_questions.json", top_k: int = 5):
-    """Run both M1 and M2 baselines against benchmark questions and record outputs."""
+def run_baselines_on_benchmark(questions_file: str = "questions.json", top_k: int = 5):
+    """Run M1 (BM25), M2 (Dense FAISS), and M3 (Hybrid RRF) retrieval baselines."""
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     qpath = DATA_DIR / questions_file
 
@@ -107,8 +107,27 @@ def run_baselines_on_benchmark(questions_file: str = "benchmark_questions.json",
         qid = q.get("id", "")
         gt = q.get("ground_truth_pmids", [])
 
-        m1_res = m1.run_query(query_text, top_k=top_k) if m1 else []
-        m2_res = m2.run_query(query_text, top_k=top_k) if m2 else []
+        m1_pool = m1.run_query(query_text, top_k=20) if m1 else []
+        m2_pool = m2.run_query(query_text, top_k=20) if m2 else []
+        m1_res = m1_pool[:top_k]
+        m2_res = m2_pool[:top_k]
+
+        # Fuse at PMID level since M1 indexes abstracts while M2 indexes chunks.
+        m2_pmid_pool = []
+        seen_pmids = set()
+        for doc in m2_pool:
+            pmid = str(doc.get("pmid", ""))
+            if pmid and pmid not in seen_pmids:
+                seen_pmids.add(pmid)
+                item = dict(doc)
+                item["rank"] = len(m2_pmid_pool) + 1
+                m2_pmid_pool.append(item)
+
+        m3_res = (
+            hybrid_search(m2_pmid_pool, m1_pool, top_k=top_k, key="pmid")
+            if (m1_pool and m2_pmid_pool)
+            else []
+        )
 
         outputs.append({
             "question_id": qid,
@@ -116,8 +135,10 @@ def run_baselines_on_benchmark(questions_file: str = "benchmark_questions.json",
             "ground_truth_pmids": gt,
             "m1_predictions": [r.get("pmid") for r in m1_res],
             "m2_predictions": [r.get("pmid") for r in m2_res],
+            "m3_predictions": [r.get("pmid") for r in m3_res],
             "m1_results": m1_res,
-            "m2_results": m2_res
+            "m2_results": m2_res,
+            "m3_results": m3_res,
         })
 
     out_file = RESULTS_DIR / "baseline_runs.json"

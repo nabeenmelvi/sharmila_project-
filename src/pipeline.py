@@ -18,10 +18,10 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 try:
     from src import llm
-    from src.evidence import DEFAULT_WEIGHTS, annotate, rerank, unique_by_pmid
+    from src.evidence import DEFAULT_WEIGHTS, LEVEL_WEIGHTS, annotate, rerank, unique_by_pmid
 except ImportError:  # running from inside src/
     import llm
-    from evidence import DEFAULT_WEIGHTS, annotate, rerank, unique_by_pmid
+    from evidence import DEFAULT_WEIGHTS, LEVEL_WEIGHTS, annotate, rerank, unique_by_pmid
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +32,21 @@ SYSTEMS = {
     "M4": dict(rag=True, evidence=False, verify="answer"),
     "M5": dict(rag=True, evidence=False, verify="claim"),
     "M6": dict(rag=True, evidence=True, verify="claim"),
+    "M7": dict(rag=True, evidence="gated", verify="adaptive"),
 }
+
+TIER_THRESHOLDS = {
+    "guideline": 0.45,
+    "systematic_review": 0.48,
+    "rct": 0.50,
+    "observational": 0.52,
+    "review": 0.55,
+    "other": 0.55,
+}
+UNCERTAIN_LOW = 0.10
+CONTRA_REJECT = 0.45
+CONTRA_FAST_DROP = 0.70
+REL_GATE_DROP = 0.15
 
 CITE_RE = re.compile(r"\[PMID\s*(\d+)[^\]]*\]")
 NLI_MODEL = "cross-encoder/nli-deberta-v3-base"  # label order: contradiction, entailment, neutral
@@ -111,8 +125,10 @@ class VeriMedPipeline:
         self.calls += 1
         return llm.generate(prompt, system=system, max_tokens=max_tokens, json_mode=json_mode)
 
-    def retrieve(self, query: str, evidence: bool) -> List[Dict[str, Any]]:
+    def retrieve(self, query: str, evidence: Any) -> List[Dict[str, Any]]:
         pool = self.retriever.search(query, top_k=self.pool)
+        if evidence == "gated":
+            return rerank(pool, top_k=self.top_k, max_rel_drop=REL_GATE_DROP)
         if evidence:
             return rerank(pool, top_k=self.top_k)
         return annotate(unique_by_pmid(pool)[: self.top_k])
@@ -180,18 +196,24 @@ class VeriMedPipeline:
             i += stride
         return wins
 
-    def best_support(self, claim: str, texts: List[str]) -> Tuple[float, float, int]:
-        """Return (max entailment, max contradiction, index of the best-supporting text)."""
+    def best_support_detail(self, claim: str, texts: List[str]) -> Tuple[float, int, float, int]:
+        """Return (max_entail, entail_idx, max_contra, contra_idx) over premise windows."""
         prem, owner = [], []
         for i, t in enumerate(texts):
             for p in self.premises(t):
                 prem.append(p)
                 owner.append(i)
         if not prem:
-            return 0.0, 0.0, -1
+            return 0.0, -1, 0.0, -1
         probs = self.nli_probs([(p, claim) for p in prem])
-        k = int(np.argmax(probs[:, 1]))
-        return float(probs[k, 1]), float(probs[:, 0].max()), owner[k]
+        ke = int(np.argmax(probs[:, 1]))
+        kc = int(np.argmax(probs[:, 0]))
+        return float(probs[ke, 1]), owner[ke], float(probs[kc, 0]), owner[kc]
+
+    def best_support(self, claim: str, texts: List[str]) -> Tuple[float, float, int]:
+        """Return (max entailment, max contradiction, index of the best-supporting text)."""
+        entail, idx, contra, _ = self.best_support_detail(claim, texts)
+        return entail, contra, idx
 
     def verify_claims(self, claims: List[str], ctxs: List[Dict]) -> List[Dict[str, Any]]:
         out = []
@@ -244,6 +266,79 @@ class VeriMedPipeline:
         kept = dedupe_claims([c for c in labeled if c["label"] == "supported"])
         return kept, labeled, loops, ctxs
 
+    def verify_claims_adaptive(self, claims: List[str], ctxs: List[Dict]) -> List[Dict[str, Any]]:
+        """4-way conflict-aware, evidence-tier-calibrated NLI triage:
+        supported / contradicted / insufficient / conflicting.
+        """
+        out = []
+        texts = [c["chunk_text"] for c in ctxs]
+        for claim in claims:
+            entail, idx_e, contra, idx_c = self.best_support_detail(claim, texts)
+            if idx_e < 0:
+                out.append(dict(claim=claim, label="insufficient", pmid=None, contra_pmid=None,
+                                entail=0.0, contra=0.0, margin=0.0, tau=0.55,
+                                tier="other", contra_tier="other", action="drop_no_ctx"))
+                continue
+            tier_e = ctxs[idx_e].get("evidence_level") or "other"
+            tier_c = ctxs[idx_c].get("evidence_level") or "other"
+            tau = TIER_THRESHOLDS.get(tier_e, 0.55)
+            margin = round(entail - contra, 3)
+
+            if entail >= tau and contra < CONTRA_REJECT:
+                label, action = "supported", "accepted"
+            elif entail >= tau and contra >= CONTRA_REJECT:
+                # Conflicting passages: resolve only if supporting evidence tier strictly outranks contradicting tier
+                if LEVEL_WEIGHTS.get(tier_e, 0.2) > LEVEL_WEIGHTS.get(tier_c, 0.2):
+                    label, action = "supported", "conflict_resolved_higher_tier"
+                else:
+                    label, action = "conflicting", "uncertain"
+            elif contra >= CONTRA_FAST_DROP and entail < UNCERTAIN_LOW:
+                label, action = "contradicted", "dropped_contradicted"
+            elif contra >= CONTRA_REJECT:
+                label, action = "contradicted", "uncertain"
+            else:
+                label, action = "insufficient", "uncertain"
+
+            out.append(dict(
+                claim=claim, label=label, pmid=ctxs[idx_e]["pmid"],
+                contra_pmid=ctxs[idx_c]["pmid"],
+                entail=round(entail, 3), contra=round(contra, 3),
+                margin=margin, tau=tau, tier=tier_e, contra_tier=tier_c, action=action,
+            ))
+        return out
+
+    def adaptive_claim_loop(self, answer: str, ctxs: List[Dict], evidence: Any):
+        """Selective uncertainty-gated repair: only claims in the uncertain band trigger retrieval/repair."""
+        labeled = self.verify_claims_adaptive(self.split_claims(answer), ctxs)
+        for c in labeled:
+            c["original"] = c["claim"]
+        loops = 0
+        for _ in range(self.max_loops):
+            uncertain = [c for c in labeled if c.get("action") == "uncertain" and not c.get("removed")]
+            if not uncertain:
+                break
+            loops += 1
+            for c in uncertain:
+                new = self.retrieve(c["claim"], evidence)[:3]
+                fixed = self.repair_claim(c["claim"], new)
+                if fixed is None:
+                    c["removed"] = True
+                    c["action"] = "dropped_unrepairable"
+                    continue
+                updated = self.verify_claims_adaptive([fixed], merge_ctxs(new, ctxs))[0]
+                c.update(updated)
+                c["repaired"] = True
+                if c["label"] == "supported":
+                    c["action"] = "repaired_accepted"
+                else:
+                    c["action"] = "uncertain"
+                ctxs = merge_ctxs(ctxs, new)
+        for c in labeled:
+            if c["label"] != "supported" and not c.get("removed") and c.get("repaired"):
+                c["action"] = "dropped_post_repair"
+        kept = dedupe_claims([c for c in labeled if c["label"] == "supported"])
+        return kept, labeled, loops, ctxs
+
     def render(self, kept: List[Dict], ctxs: List[Dict], show_level: bool) -> str:
         if not kept:
             return "The retrieved evidence is not sufficient to answer this question."
@@ -270,18 +365,22 @@ class VeriMedPipeline:
             if ev:
                 result["ev_weights"] = list(DEFAULT_WEIGHTS)
             ctxs = self.retrieve(question, ev)
-            ans = self.answer(question, ctxs, ev)
+            ans = self.answer(question, ctxs, bool(ev))
             if cfg["verify"] == "answer":
                 for _ in range(self.max_loops):
                     ok, issues = self.critique(question, ans, ctxs)
                     if ok:
                         break
                     result["loops"] += 1
-                    ans = self.answer(question, ctxs, ev, feedback=issues)
+                    ans = self.answer(question, ctxs, bool(ev), feedback=issues)
             elif cfg["verify"] == "claim":
                 kept, labeled, loops, ctxs = self.claim_loop(ans, ctxs, ev)
                 result.update(loops=loops, claims=labeled, dropped=len(labeled) - len(kept))
-                ans = self.render(kept, ctxs, ev)
+                ans = self.render(kept, ctxs, bool(ev))
+            elif cfg["verify"] == "adaptive":
+                kept, labeled, loops, ctxs = self.adaptive_claim_loop(ans, ctxs, ev)
+                result.update(loops=loops, claims=labeled, dropped=len(labeled) - len(kept))
+                ans = self.render(kept, ctxs, bool(ev))
             result["answer"] = ans
             result["contexts"] = [{k: c.get(k) for k in ("chunk_id", "pmid", "year", "evidence_level",
                                                          "stratum", "chunk_text")} for c in ctxs]

@@ -76,8 +76,8 @@ def ndcg_at_k(retrieved_ids: List[str], ground_truth_ids: List[str], k: int) -> 
 
 
 def evaluate_predictions(runs: List[Dict[str, Any]], k_values: List[int] = [1, 3, 5]) -> Dict[str, Any]:
-    """Evaluate predictions for each baseline model across all metrics."""
-    models = ["m1", "m2"]
+    """Evaluate predictions for each baseline retrieval model across all metrics."""
+    models = [m for m in ("m1", "m2", "m3") if any(f"{m}_predictions" in r for r in runs)]
     metrics_summary = {}
 
     for model_key in models:

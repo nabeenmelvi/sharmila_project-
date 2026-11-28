@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Dict, List
 
 import pandas as pd
-from sklearn.metrics import cohen_kappa_score
+from sklearn.metrics import cohen_kappa_score, precision_recall_fscore_support
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
@@ -180,7 +180,20 @@ def score_samples(split: str = "test") -> None:
             human_labels = merged["human_supported"].astype(int).tolist()
             agree = sum(h == a for h, a in zip(human_labels, auto_labels)) / len(human_labels)
             kappa = cohen_kappa_score(human_labels, auto_labels)
+            p_sup, r_sup, f1_sup, _ = precision_recall_fscore_support(
+                human_labels, auto_labels, pos_label=1, average="binary", zero_division=0
+            )
+            p_uns, r_uns, f1_uns, _ = precision_recall_fscore_support(
+                human_labels, auto_labels, pos_label=0, average="binary", zero_division=0
+            )
+            neg = sum(1 for h in human_labels if h == 0)
+            pos = sum(1 for h in human_labels if h == 1)
+            far = sum(1 for h, a in zip(human_labels, auto_labels) if h == 0 and a == 1) / max(neg, 1)
+            frr = sum(1 for h, a in zip(human_labels, auto_labels) if h == 1 and a == 0) / max(pos, 1)
             print(f"Claims audited: {len(human_labels)} | Agreement: {agree:.3f} | Cohen's kappa: {kappa:.3f}")
+            print(f"  Supported   P={p_sup:.3f} R={r_sup:.3f} F1={f1_sup:.3f}")
+            print(f"  Unsupported P={p_uns:.3f} R={r_uns:.3f} F1={f1_uns:.3f}")
+            print(f"  False Acceptance Rate (FAR): {far:.3f} | False Rejection Rate (FRR): {frr:.3f}")
 
     if ANSWERS_CSV.exists() and ANSWERS_KEY_CSV.exists():
         df_ah = pd.read_csv(ANSWERS_CSV)
@@ -189,11 +202,14 @@ def score_samples(split: str = "test") -> None:
         if len(merged_a) == 0:
             print("No human_correctness labels filled yet in human_audit_answers.csv")
         else:
-            h_str = merged_a["human_correctness"].astype(float).astype(str).tolist()
-            j_str = merged_a["judge_correctness"].astype(float).astype(str).tolist()
+            h_vals = merged_a["human_correctness"].astype(float).tolist()
+            j_vals = merged_a["judge_correctness"].astype(float).tolist()
+            h_str = [str(v) for v in h_vals]
+            j_str = [str(v) for v in j_vals]
             agree_a = sum(h == j for h, j in zip(h_str, j_str)) / len(h_str)
             kappa_a = cohen_kappa_score(h_str, j_str)
-            print(f"Answers audited: {len(h_str)} | Exact agreement: {agree_a:.3f} | Cohen's kappa: {kappa_a:.3f}")
+            bias = sum(j - h for h, j in zip(h_vals, j_vals)) / len(h_vals)
+            print(f"Answers audited: {len(h_str)} | Exact agreement: {agree_a:.3f} | Cohen's kappa: {kappa_a:.3f} | Judge bias: {bias:+.3f}")
 
 
 def _wrap(label: str, text: str) -> str:

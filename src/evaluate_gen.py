@@ -41,15 +41,27 @@ def _tokens(text):
     return set(re.findall(r"[a-z0-9]{3,}", text.lower()))
 
 
+def audit_support_batch(pipe, sentences, texts, top_windows=TOP_WINDOWS):
+    """Batched (max_entail, max_contra) for a list of sentences against best-matching windows."""
+    if not sentences:
+        return []
+    wins = [(w, _tokens(w)) for t in texts for w in pipe.premises(t)]
+    if not wins:
+        return [(0.0, 0.0)] * len(sentences)
+    pairs, spans = [], []
+    for s in sentences:
+        st = _tokens(s)
+        ranked = sorted(wins, key=lambda wt: len(st & wt[1]), reverse=True)[:top_windows]
+        start = len(pairs)
+        pairs.extend((w, s) for w, _ in ranked)
+        spans.append((start, len(pairs)))
+    probs = pipe.nli_probs(pairs)
+    return [(float(probs[a:b, 1].max()), float(probs[a:b, 0].max())) for a, b in spans]
+
+
 def audit_support(pipe, sentence, texts, top_windows=TOP_WINDOWS):
     """Max entailment / contradiction of `sentence` over the best-matching premise windows."""
-    wins = [w for t in texts for w in pipe.premises(t)]
-    if not wins:
-        return 0.0, 0.0
-    st = _tokens(sentence)
-    wins.sort(key=lambda w: len(st & _tokens(w)), reverse=True)
-    probs = pipe.nli_probs([(w, sentence) for w in wins[:top_windows]])
-    return float(probs[:, 1].max()), float(probs[:, 0].max())
+    return audit_support_batch(pipe, [sentence], texts, top_windows=top_windows)[0]
 
 
 def attach_citations(text):
@@ -92,6 +104,20 @@ def main():
     questions = {q["id"]: q for q in json.load(open(BASE_DIR / args.questions, encoding="utf-8"))}
     docs = {d["pmid"]: d for d in json.load(open(BASE_DIR / "data/pubmed_abstracts.json", encoding="utf-8"))}
     pipe = VeriMedPipeline()
+    orig_nli = pipe.nli_probs
+    nli_cache = {}
+
+    def cached_nli(pairs):
+        if not pairs:
+            return np.zeros((0, 3))
+        missing = [p for p in dict.fromkeys(pairs) if p not in nli_cache]
+        if missing:
+            probs = orig_nli(missing)
+            for pair, row in zip(missing, probs):
+                nli_cache[pair] = row
+        return np.asarray([nli_cache[p] for p in pairs], dtype=float)
+
+    pipe.nli_probs = cached_nli
 
     old_scores = {}
     old_csv = BASE_DIR / "results" / f"per_question_{args.split}.csv"
@@ -124,40 +150,60 @@ def main():
 
     per_q = []
     for system, runs in all_runs.items():
-        print(f"scoring {system} ({len(runs)} answers)...")
-        for r in runs:
+        print(f"scoring {system} ({len(runs)} answers)...", flush=True)
+        for idx, r in enumerate(runs, 1):
+            if idx % 10 == 0 or idx == len(runs):
+                print(f"  {system}: {idx}/{len(runs)}", flush=True)
             q = questions[r["question_id"]]
             own = [c["chunk_text"] for c in r.get("contexts", [])]
             pool = list(dict.fromkeys(base_pool(r["question_id"]) + own))
             sents = split_sentences(strip_citations(r["answer"]))
-            unsup = contra = 0
-            for s in sents:
-                entail, contra_p = audit_support(pipe, s, pool)
-                if entail < THRESH:
-                    unsup += 1
-                    if contra_p >= THRESH:
-                        contra += 1
+            corpus_res = audit_support_batch(pipe, sents, pool)
+            ret_res = audit_support_batch(pipe, sents, own) if own else []
+            unsup_corpus = sum(1 for e, _ in corpus_res if e < THRESH)
+            contra_corpus = sum(1 for e, c in corpus_res if e < THRESH and c >= THRESH)
+            unsup_ret = sum(1 for e, _ in ret_res if e < THRESH) if own else 0
             ctx_by_pmid = {}
             for c in r.get("contexts", []):
                 ctx_by_pmid.setdefault(c["pmid"], []).append(c["chunk_text"])
-            cited = ok = 0
+            win_cache = {}
+            cite_pairs, cite_spans = [], []
+            cited = 0
             for s in split_sentences(attach_citations(r["answer"])):
+                plain = strip_citations(s)
+                st = _tokens(plain)
                 for pmid in CITE_RE.findall(s):
                     cited += 1
                     if pmid in ctx_by_pmid:
-                        entail, _ = audit_support(pipe, strip_citations(s), ctx_by_pmid[pmid])
-                        ok += int(entail >= THRESH)
+                        if pmid not in win_cache:
+                            win_cache[pmid] = [(w, _tokens(w)) for t in ctx_by_pmid[pmid] for w in pipe.premises(t)]
+                        wins = win_cache[pmid]
+                        if wins:
+                            ranked = sorted(wins, key=lambda wt: len(st & wt[1]), reverse=True)[:TOP_WINDOWS]
+                            a = len(cite_pairs)
+                            cite_pairs.extend((w, plain) for w, _ in ranked)
+                            cite_spans.append((a, len(cite_pairs)))
+            ok = 0
+            if cite_pairs:
+                cprobs = pipe.nli_probs(cite_pairs)
+                ok = sum(int(float(cprobs[a:b, 1].max()) >= THRESH) for a, b in cite_spans)
             n = max(len(sents), 1)
             key = (system, r["question_id"])
-            if args.no_judge:
-                corr = None
-            elif key in old_scores:
+            if key in old_scores:
                 corr = old_scores[key]
+            elif args.no_judge:
+                corr = None
             else:
                 corr = judge(q["question"], q["expected_answer"], r["answer"])
+            ret_unsup = (unsup_ret / n) if own else np.nan
+            ret_faith = (1.0 - ret_unsup) if own else np.nan
             per_q.append(dict(
                 system=system, question_id=r["question_id"], correctness=corr,
-                unsupported_rate=unsup / n, contradicted_rate_auto=contra / n,
+                retrieved_faithfulness=ret_faith,
+                unsupported_retrieved_rate=ret_unsup,
+                unsupported_corpus_rate=unsup_corpus / n,
+                corpus_support_rate=1.0 - (unsup_corpus / n),
+                contradicted_rate_auto=contra_corpus / n,
                 citation_accuracy=(ok / cited) if cited else np.nan,
                 cited_sentences=cited, answer_sentences=len(sents), latency_s=r["latency_s"],
                 llm_calls=r.get("llm_calls", 0), loops=r.get("loops", 0), dropped=r.get("dropped", 0)))
@@ -166,8 +212,9 @@ def main():
     out = []
     for system, g in df.groupby("system"):
         row = {"system": system, "n": len(g)}
-        for col in ("correctness", "unsupported_rate", "contradicted_rate_auto", "citation_accuracy",
-                    "answer_sentences", "latency_s", "llm_calls", "loops"):
+        for col in ("correctness", "retrieved_faithfulness", "unsupported_retrieved_rate",
+                    "unsupported_corpus_rate", "corpus_support_rate", "contradicted_rate_auto",
+                    "citation_accuracy", "answer_sentences", "latency_s", "llm_calls", "loops"):
             vals = g[col].dropna()
             if len(vals) == 0:
                 continue

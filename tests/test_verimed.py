@@ -48,6 +48,14 @@ class TestEvidence(unittest.TestCase):
         self.assertEqual(ranked[0]["pmid"], "100")
         self.assertEqual(ranked[0]["rank"], 1)
 
+    def test_relevance_gate_protects_top_match(self):
+        items = [
+            {"pmid": "1", "score": 0.90, "pub_types": ["Journal Article"], "year": "2020"},
+            {"pmid": "2", "score": 0.60, "pub_types": ["Practice Guideline"], "year": "2025"},
+        ]
+        ranked = evidence.rerank(items, top_k=2, a=0.75, b=0.15, c=0.1, now_year=2026, max_rel_drop=0.20)
+        self.assertEqual(ranked[0]["pmid"], "1")
+
 
 class TestEvaluationFixes(unittest.TestCase):
     def test_deduped_ir_metrics_never_exceed_one(self):
@@ -93,10 +101,34 @@ class TestPipeline(unittest.TestCase):
             for sys_name in pipeline.SYSTEMS:
                 res = pipe.run(sys_name, "What is first-line therapy for T2DM?")
                 self.assertTrue(res["answer"], sys_name)
-                if sys_name in ("M5", "M6"):
+                if sys_name in ("M5", "M6", "M7"):
                     self.assertIn("[PMID 100", res["answer"])
         finally:
             llm.generate = orig_gen
+
+    def test_adaptive_m7_selective_triage(self):
+        pipe = pipeline.VeriMedPipeline(
+            retriever=DummyRetriever(),
+            nli=lambda pairs: np.array([[0.05, 0.90, 0.05] if "first-line" in c else [0.80, 0.05, 0.15] for _, c in pairs]),
+        )
+        ctxs = DummyRetriever().search("metformin")
+        evidence.annotate(ctxs)
+        out = pipe.verify_claims_adaptive(["Metformin is first-line therapy.", "Unrelated hallucination."], ctxs)
+        self.assertEqual(out[0]["action"], "accepted")
+        self.assertEqual(out[1]["label"], "contradicted")
+        self.assertEqual(out[1]["action"], "dropped_contradicted")
+
+    def test_conflict_resolution_by_evidence_tier(self):
+        # Guideline (0) entails, observational/other (1) contradicts -> higher tier wins
+        pipe = pipeline.VeriMedPipeline(
+            retriever=DummyRetriever(),
+            nli=lambda pairs: np.array([[0.05, 0.90, 0.05] if "Metformin" in p else [0.80, 0.05, 0.15] for p, _ in pairs]),
+        )
+        ctxs = DummyRetriever().search("metformin")
+        evidence.annotate(ctxs)
+        out = pipe.verify_claims_adaptive(["Metformin reduces hepatic glucose output."], ctxs)
+        self.assertEqual(out[0]["label"], "supported")
+        self.assertEqual(out[0]["action"], "conflict_resolved_higher_tier")
 
 
 class TestTopicFilter(unittest.TestCase):

@@ -81,18 +81,24 @@ class BM25Retriever:
         return results
 
 
-def hybrid_search(dense_results: List[Dict[str, Any]], bm25_results: List[Dict[str, Any]], top_k: int = 5, k: int = 60) -> List[Dict[str, Any]]:
+def hybrid_search(
+    dense_results: List[Dict[str, Any]],
+    bm25_results: List[Dict[str, Any]],
+    top_k: int = 5,
+    k: int = 60,
+    key: str = "chunk_id",
+) -> List[Dict[str, Any]]:
     """Combine dense and sparse search results using Reciprocal Rank Fusion (RRF)."""
     rrf_scores: Dict[str, float] = {}
     doc_map: Dict[str, Dict[str, Any]] = {}
 
     for doc in dense_results:
-        cid = doc["chunk_id"]
+        cid = str(doc.get(key) or doc.get("pmid") or doc.get("chunk_id", ""))
         rrf_scores[cid] = rrf_scores.get(cid, 0.0) + (1.0 / (k + doc["rank"]))
         doc_map[cid] = doc
 
     for doc in bm25_results:
-        cid = doc["chunk_id"]
+        cid = str(doc.get(key) or doc.get("pmid") or doc.get("chunk_id", ""))
         rrf_scores[cid] = rrf_scores.get(cid, 0.0) + (1.0 / (k + doc["rank"]))
         if cid not in doc_map:
             doc_map[cid] = doc

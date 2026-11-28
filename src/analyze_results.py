@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy.stats import wilcoxon
+from scipy.stats import rankdata, wilcoxon
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
@@ -25,11 +25,13 @@ RUNS_DIR = RESULTS_DIR / "runs"
 COMPARISONS: List[Tuple[str, str, str]] = [
     ("M5", "M2", "Claim verification vs Standard RAG"),
     ("M6", "M2", "Full VeriMed vs Standard RAG"),
+    ("M7", "M2", "Adaptive Evidence-Calibrated vs Standard RAG"),
+    ("M7", "M5", "Adaptive Evidence-Calibrated vs Flat Claim Verification"),
+    ("M7", "M6", "Adaptive Gated vs Unconditional M6"),
     ("M6", "M3", "Claim verification on top of Evidence Agent"),
     ("M5", "M4", "Claim-level vs Answer-level verification"),
     ("M4", "M2", "Answer-level critique vs Standard RAG"),
     ("M3", "M2", "Tuned Evidence Agent vs Standard RAG"),
-    ("M6", "M5", "Full VeriMed vs Claim verification alone"),
 ]
 
 
@@ -38,18 +40,22 @@ def load_jsonl(path: Path) -> List[Dict[str, Any]]:
 
 
 def paired_wilcoxon(df: pd.DataFrame, sys_a: str, sys_b: str, metric: str) -> Dict[str, Any]:
-    """Paired Wilcoxon signed-rank test on common question_ids where both values are non-null."""
+    """Paired Wilcoxon signed-rank test + matched-pairs rank-biserial effect size."""
     a = df[df["system"] == sys_a][["question_id", metric]].rename(columns={metric: "a"})
     b = df[df["system"] == sys_b][["question_id", metric]].rename(columns={metric: "b"})
     merged = pd.merge(a, b, on="question_id").dropna()
     diffs = merged["a"].to_numpy(dtype=float) - merged["b"].to_numpy(dtype=float)
     n_pairs = len(diffs)
-    n_nonzero = int(np.sum(diffs != 0))
-    if n_nonzero == 0:
-        stat, p_val = 0.0, 1.0
+    nz = diffs[diffs != 0]
+    if len(nz) == 0:
+        stat, p_val, r_eff = 0.0, 1.0, 0.0
     else:
         res = wilcoxon(diffs, zero_method="wilcox", alternative="two-sided")
         stat, p_val = float(res.statistic), float(res.pvalue)
+        ranks = rankdata(np.abs(nz))
+        w_pos = float(np.sum(ranks[nz > 0]))
+        w_neg = float(np.sum(ranks[nz < 0]))
+        r_eff = (w_pos - w_neg) / max(w_pos + w_neg, 1.0)
     return {
         "comparison": f"{sys_a} vs {sys_b}",
         "metric": metric,
@@ -57,10 +63,33 @@ def paired_wilcoxon(df: pd.DataFrame, sys_a: str, sys_b: str, metric: str) -> Di
         "mean_a": round(float(merged["a"].mean()), 4) if n_pairs else np.nan,
         "mean_b": round(float(merged["b"].mean()), 4) if n_pairs else np.nan,
         "mean_diff": round(float(diffs.mean()), 4) if n_pairs else np.nan,
+        "rank_biserial_r": round(r_eff, 3),
         "wilcoxon_stat": round(stat, 3),
         "p_value": round(p_val, 6),
         "significant_0_05": bool(p_val < 0.05),
     }
+
+
+def apply_holm_correction(sig_df: pd.DataFrame) -> pd.DataFrame:
+    """Apply Holm-Bonferroni step-down correction within each metric family."""
+    if sig_df.empty:
+        return sig_df
+    sig_df = sig_df.copy()
+    sig_df["p_holm"] = np.nan
+    for metric, idx in sig_df.groupby("metric").groups.items():
+        idxs = list(idx)
+        pvals = sig_df.loc[idxs, "p_value"].to_numpy(dtype=float)
+        order = np.argsort(pvals)
+        m = len(pvals)
+        adj = np.empty(m, dtype=float)
+        prev = 0.0
+        for k, pos in enumerate(order):
+            val = min(1.0, max(prev, (m - k) * pvals[pos]))
+            adj[pos] = val
+            prev = val
+        sig_df.loc[idxs, "p_holm"] = np.round(adj, 6)
+    sig_df["significant_holm_0_05"] = sig_df["p_holm"] < 0.05
+    return sig_df
 
 
 def summarize_run_profile(rows: List[Dict[str, Any]], questions: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
@@ -118,11 +147,11 @@ def score_run_nli(pipe, rows: List[Dict[str, Any]], questions: Dict[str, Dict[st
     """Run the exact same 3-sentence-window NLI audit as evaluate_gen.py (without LLM judge)."""
     try:
         from src.chunk_embed import chunk_text
-        from src.evaluate_gen import POOL_K, THRESH, attach_citations, audit_support
+        from src.evaluate_gen import POOL_K, THRESH, TOP_WINDOWS, _tokens, attach_citations, audit_support_batch
         from src.pipeline import CITE_RE, split_sentences, strip_citations
     except ImportError:
         from chunk_embed import chunk_text
-        from evaluate_gen import POOL_K, THRESH, attach_citations, audit_support
+        from evaluate_gen import POOL_K, THRESH, TOP_WINDOWS, _tokens, attach_citations, audit_support_batch
         from pipeline import CITE_RE, split_sentences, strip_citations
 
     unsup_rates, cite_accs, sent_counts = [], [], []
@@ -138,19 +167,34 @@ def score_run_nli(pipe, rows: List[Dict[str, Any]], questions: Dict[str, Dict[st
         own = [c["chunk_text"] for c in r.get("contexts", [])]
         pool = list(dict.fromkeys(base_pools[qid] + own))
         sents = split_sentences(strip_citations(r["answer"]))
-        unsup = sum(1 for s in sents if audit_support(pipe, s, pool)[0] < THRESH)
+        res = audit_support_batch(pipe, sents, pool)
+        unsup = sum(1 for e, _ in res if e < THRESH)
         unsup_rates.append(unsup / max(len(sents), 1))
         sent_counts.append(len(sents))
 
         ctx_by_pmid: Dict[str, List[str]] = {}
         for c in r.get("contexts", []):
             ctx_by_pmid.setdefault(c["pmid"], []).append(c["chunk_text"])
-        cited = ok = 0
+        win_cache, cite_pairs, cite_spans = {}, [], []
+        cited = 0
         for s in split_sentences(attach_citations(r["answer"])):
+            plain = strip_citations(s)
+            st = _tokens(plain)
             for pmid in CITE_RE.findall(s):
                 cited += 1
                 if pmid in ctx_by_pmid:
-                    ok += int(audit_support(pipe, strip_citations(s), ctx_by_pmid[pmid])[0] >= THRESH)
+                    if pmid not in win_cache:
+                        win_cache[pmid] = [(w, _tokens(w)) for t in ctx_by_pmid[pmid] for w in pipe.premises(t)]
+                    wins = win_cache[pmid]
+                    if wins:
+                        ranked = sorted(wins, key=lambda wt: len(st & wt[1]), reverse=True)[:TOP_WINDOWS]
+                        a = len(cite_pairs)
+                        cite_pairs.extend((w, plain) for w, _ in ranked)
+                        cite_spans.append((a, len(cite_pairs)))
+        ok = 0
+        if cite_pairs:
+            cprobs = pipe.nli_probs(cite_pairs)
+            ok = sum(int(float(cprobs[a:b, 1].max()) >= THRESH) for a, b in cite_spans)
         if cited:
             cite_accs.append(ok / cited)
 
@@ -247,18 +291,21 @@ def main():
     if per_q_path.exists():
         df_q = pd.read_csv(per_q_path)
         for sys_a, sys_b, label in COMPARISONS:
-            for metric in ("unsupported_rate", "citation_accuracy", "correctness", "answer_sentences"):
+            for metric in ("retrieved_faithfulness", "unsupported_corpus_rate", "unsupported_rate",
+                           "citation_accuracy", "correctness", "answer_sentences"):
                 if metric not in df_q.columns:
                     continue
                 row = paired_wilcoxon(df_q, sys_a, sys_b, metric)
+                if row["n_pairs"] == 0:
+                    continue
                 row["hypothesis"] = label
                 sig_rows.append(row)
-    sig_df = pd.DataFrame(sig_rows)
+    sig_df = apply_holm_correction(pd.DataFrame(sig_rows))
     sig_df.to_csv(RESULTS_DIR / f"significance_tests_{args.split}.csv", index=False)
 
     # 2. Evidence & claim survival profile for primary runs
     prof_rows = []
-    for sys_name in ("M1", "M2", "M3", "M4", "M5", "M6"):
+    for sys_name in ("M1", "M2", "M3", "M4", "M5", "M6", "M7"):
         p = RUNS_DIR / f"{sys_name}_{args.split}.jsonl"
         if p.exists():
             prof = summarize_run_profile(load_jsonl(p), questions)
@@ -281,6 +328,7 @@ def main():
         ("M6_v2_b030", RUNS_DIR / f"M6_{args.split}_b030.jsonl"),
         ("M6_v2_b030_run2", RUNS_DIR / f"M6_{args.split}_b030_run2.jsonl"),
         ("M6_v2_tuned_b015", RUNS_DIR / f"M6_{args.split}.jsonl"),
+        ("M7_strict_drop_v1", RUNS_DIR / f"M7_{args.split}_v1_strict_drop.jsonl"),
     ]
     pipe = None
     base_pools: Dict[str, List[str]] = {}
@@ -290,6 +338,20 @@ def main():
         except ImportError:
             from pipeline import VeriMedPipeline
         pipe = VeriMedPipeline()
+        orig_nli = pipe.nli_probs
+        nli_cache = {}
+
+        def cached_nli(pairs):
+            if not pairs:
+                return np.zeros((0, 3))
+            missing = [p for p in dict.fromkeys(pairs) if p not in nli_cache]
+            if missing:
+                probs = orig_nli(missing)
+                for pair, row in zip(missing, probs):
+                    nli_cache[pair] = row
+            return np.asarray([nli_cache[p] for p in pairs], dtype=float)
+
+        pipe.nli_probs = cached_nli
 
     abl_rows = []
     for label, path in ablation_files:
