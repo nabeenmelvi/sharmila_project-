@@ -22,10 +22,12 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 try:
     from src.chunk_embed import chunk_text
-    from src.pipeline import CITE_RE, SYSTEMS, split_sentences, strip_citations
+    from src.evaluate_gen import POOL_K, THRESH, audit_support
+    from src.pipeline import CITE_RE, SYSTEMS, VeriMedPipeline, split_sentences, strip_citations
 except ImportError:
     from chunk_embed import chunk_text
-    from pipeline import CITE_RE, SYSTEMS, split_sentences, strip_citations
+    from evaluate_gen import POOL_K, THRESH, audit_support
+    from pipeline import CITE_RE, SYSTEMS, VeriMedPipeline, split_sentences, strip_citations
 
 RESULTS_DIR = BASE_DIR / "results"
 RUNS_DIR = RESULTS_DIR / "runs"
@@ -40,14 +42,18 @@ def _tokens(text: str) -> set:
     return set(re.findall(r"[a-z0-9]{3,}", text.lower()))
 
 
-def generate_samples(split: str = "test", n_claims: int = 50, n_answers: int = 20, seed: int = 42) -> None:
+def generate_samples(split: str = "test", n_claims: int = 50, n_answers: int = 20, seed: int = 42,
+                     claim_systems=("M2", "M5", "M6")) -> None:
+    """Sample claims from M2, M5, M6 using the full common evidence pool and real NLI auditor decision."""
     rng = random.Random(seed)
+    pipe = VeriMedPipeline()
+    base_cache: Dict[str, List[str]] = {}
     questions = {q["id"]: q for q in json.load(open(BASE_DIR / "data" / "questions.json", encoding="utf-8"))}
     docs = {d["pmid"]: d for d in json.load(open(BASE_DIR / "data" / "pubmed_abstracts.json", encoding="utf-8"))}
 
-    # --- 1. Sample 50 answer sentences stratified across available systems ---
+    # --- 1. Sample 50 answer sentences stratified across claim_systems ---
     candidates_by_sys: Dict[str, List[Dict]] = {}
-    for sys_name in SYSTEMS:
+    for sys_name in claim_systems:
         path = RUNS_DIR / f"{sys_name}_{split}.jsonl"
         if not path.exists():
             continue
@@ -56,24 +62,24 @@ def generate_samples(split: str = "test", n_claims: int = 50, n_answers: int = 2
         for r in rows:
             qid = r["question_id"]
             q = questions[qid]
-            evidence_texts = [c["chunk_text"] for c in r.get("contexts", [])]
-            for pmid in q["ground_truth_pmids"]:
-                if pmid in docs:
-                    evidence_texts += chunk_text(f"{docs[pmid]['title']}. {docs[pmid]['abstract']}")
-            evidence_texts = list(dict.fromkeys(evidence_texts))
+            if qid not in base_cache:
+                texts = [c["chunk_text"] for c in pipe.retriever.search(q["question"], top_k=POOL_K)]
+                for pmid in q["ground_truth_pmids"]:
+                    if pmid in docs:
+                        texts += chunk_text(f"{docs[pmid]['title']}. {docs[pmid]['abstract']}")
+                base_cache[qid] = list(dict.fromkeys(texts))
+            own = [c["chunk_text"] for c in r.get("contexts", [])]
+            evidence_texts = list(dict.fromkeys(base_cache[qid] + own))
 
             for s in split_sentences(strip_citations(r["answer"])):
                 if "not sufficient" in s.lower():
                     continue
-                st = _tokens(s)
-                ranked = sorted(evidence_texts, key=lambda t: len(st & _tokens(t)), reverse=True)
-                snippet = " | ".join(ranked[:3])
                 pool_items.append({
                     "system": sys_name,
                     "question_id": qid,
                     "question": q["question"],
                     "claim_sentence": s,
-                    "top_evidence_passages": snippet,
+                    "pool": evidence_texts,
                 })
         rng.shuffle(pool_items)
         candidates_by_sys[sys_name] = pool_items
@@ -89,23 +95,29 @@ def generate_samples(split: str = "test", n_claims: int = 50, n_answers: int = 2
     blind_claims, key_claims = [], []
     for idx, item in enumerate(picked_claims, 1):
         sid = f"C{idx:02d}"
+        st = _tokens(item["claim_sentence"])
+        wins = [w for t in item["pool"] for w in pipe.premises(t)]
+        wins.sort(key=lambda w: len(st & _tokens(w)), reverse=True)
+        auto_entail, _ = audit_support(pipe, item["claim_sentence"], item["pool"])
         blind_claims.append({
             "sample_id": sid,
             "question": item["question"],
             "claim_sentence": item["claim_sentence"],
-            "top_evidence_passages": item["top_evidence_passages"],
+            "top_evidence_passages": " | ".join(wins[:3]),
             "human_supported": "",  # Fill with 1 (supported) or 0 (unsupported)
         })
         key_claims.append({
             "sample_id": sid,
             "system": item["system"],
             "question_id": item["question_id"],
+            "auto_entail": round(float(auto_entail), 3),
+            "auto_label": int(auto_entail >= THRESH),
         })
 
     pd.DataFrame(blind_claims).to_csv(CLAIMS_CSV, index=False)
     pd.DataFrame(key_claims).to_csv(CLAIMS_KEY_CSV, index=False)
 
-    # --- 2. Sample 20 judged answers across systems ---
+    # --- 2. Sample 20 judged non-fallback answers across systems ---
     per_q_path = RESULTS_DIR / f"per_question_{split}.csv"
     if per_q_path.exists():
         df_q = pd.read_csv(per_q_path)
@@ -120,7 +132,8 @@ def generate_samples(split: str = "test", n_claims: int = 50, n_answers: int = 2
 
         ans_by_sys = {}
         for sys_name, g in df_q.groupby("system"):
-            rows_g = g.to_dict("records")
+            rows_g = [r_ for r_ in g.to_dict("records")
+                      if "not sufficient" not in run_ans.get((sys_name, r_["question_id"]), "").lower()]
             rng.shuffle(rows_g)
             ans_by_sys[sys_name] = rows_g
 
@@ -165,19 +178,11 @@ def score_samples(split: str = "test") -> None:
         if len(merged) == 0:
             print("No human_supported labels filled yet in human_audit_claims.csv")
         else:
-            try:
-                from src.evaluate_gen import THRESH, audit_support
-                from src.pipeline import VeriMedPipeline
-            except ImportError:
-                from evaluate_gen import THRESH, audit_support
-                from pipeline import VeriMedPipeline
-            pipe = VeriMedPipeline()
-            auto_labels = []
-            for _, row in merged.iterrows():
-                texts = str(row["top_evidence_passages"]).split(" | ")
-                entail, _ = audit_support(pipe, str(row["claim_sentence"]), texts)
-                auto_labels.append(int(entail >= THRESH))
+            if "auto_label" not in merged.columns:
+                print("Key file has no auto_label: re-run --generate (labels will be lost).")
+                return
             human_labels = merged["human_supported"].astype(int).tolist()
+            auto_labels = merged["auto_label"].astype(int).tolist()
             agree = sum(h == a for h, a in zip(human_labels, auto_labels)) / len(human_labels)
             kappa = cohen_kappa_score(human_labels, auto_labels)
             p_sup, r_sup, f1_sup, _ = precision_recall_fscore_support(
@@ -190,10 +195,14 @@ def score_samples(split: str = "test") -> None:
             pos = sum(1 for h in human_labels if h == 1)
             far = sum(1 for h, a in zip(human_labels, auto_labels) if h == 0 and a == 1) / max(neg, 1)
             frr = sum(1 for h, a in zip(human_labels, auto_labels) if h == 1 and a == 0) / max(pos, 1)
-            print(f"Claims audited: {len(human_labels)} | Agreement: {agree:.3f} | Cohen's kappa: {kappa:.3f}")
+            print(f"Claims audited: {len(human_labels)} | Agreement with real auditor: {agree:.3f} | Cohen's kappa: {kappa:.3f}")
             print(f"  Supported   P={p_sup:.3f} R={r_sup:.3f} F1={f1_sup:.3f}")
             print(f"  Unsupported P={p_uns:.3f} R={r_uns:.3f} F1={f1_uns:.3f}")
             print(f"  False Acceptance Rate (FAR): {far:.3f} | False Rejection Rate (FRR): {frr:.3f}")
+            print("  Unsupported rate by system (human vs auditor):")
+            for sys_name, g in merged.groupby("system"):
+                print(f"    {sys_name}: human {(g['human_supported'].astype(int) == 0).mean():.2f}  "
+                      f"auditor {(g['auto_label'].astype(int) == 0).mean():.2f}  (n={len(g)})")
 
     if ANSWERS_CSV.exists() and ANSWERS_KEY_CSV.exists():
         df_ah = pd.read_csv(ANSWERS_CSV)

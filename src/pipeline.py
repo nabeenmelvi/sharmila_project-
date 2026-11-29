@@ -18,10 +18,10 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 try:
     from src import llm
-    from src.evidence import DEFAULT_WEIGHTS, LEVEL_WEIGHTS, annotate, rerank, unique_by_pmid
+    from src.evidence import DEFAULT_WEIGHTS, LEVEL_WEIGHTS, annotate, recency_score, rerank, unique_by_pmid
 except ImportError:  # running from inside src/
     import llm
-    from evidence import DEFAULT_WEIGHTS, LEVEL_WEIGHTS, annotate, rerank, unique_by_pmid
+    from evidence import DEFAULT_WEIGHTS, LEVEL_WEIGHTS, annotate, recency_score, rerank, unique_by_pmid
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +92,8 @@ def merge_ctxs(old: List[Dict], new: List[Dict], cap: int = 10) -> List[Dict]:
 
 class VeriMedPipeline:
     def __init__(self, retriever=None, nli: Optional[Callable] = None, top_k: int = 5,
-                 pool: int = 20, max_loops: int = 2, threshold: float = 0.5):
+                 pool: int = 20, max_loops: int = 2, threshold: float = 0.5,
+                 retriever_mode: str = "dense", bm25_retriever=None):
         if retriever is None:
             try:
                 from src.retrieve import DenseRetriever
@@ -100,9 +101,23 @@ class VeriMedPipeline:
                 from retrieve import DenseRetriever
             retriever = DenseRetriever()
         self.retriever = retriever
+        self.retriever_mode = retriever_mode
+        self._bm25_retriever = bm25_retriever
         self._nli_fn = nli
         self.top_k, self.pool, self.max_loops, self.threshold = top_k, pool, max_loops, threshold
         self.calls = 0
+
+    def _get_bm25(self):
+        if self._bm25_retriever is None:
+            meta = getattr(self.retriever, "metadata", None)
+            if not meta:
+                raise ValueError("BM25/hybrid mode requires metadata on retriever or explicit bm25_retriever.")
+            try:
+                from src.retrieve import BM25Retriever
+            except ImportError:
+                from retrieve import BM25Retriever
+            self._bm25_retriever = BM25Retriever([m.get("chunk_text", "") for m in meta], meta)
+        return self._bm25_retriever
 
     # ---------- NLI (verifier, a different model from the generator) ----------
     def nli_probs(self, pairs: List[Tuple[str, str]]) -> np.ndarray:
@@ -126,7 +141,25 @@ class VeriMedPipeline:
         return llm.generate(prompt, system=system, max_tokens=max_tokens, json_mode=json_mode)
 
     def retrieve(self, query: str, evidence: Any) -> List[Dict[str, Any]]:
-        pool = self.retriever.search(query, top_k=self.pool)
+        if self.retriever_mode == "bm25":
+            pool = self._get_bm25().search(query, top_k=self.pool)
+            max_bm25 = max((float(r.get("score", 0.0)) for r in pool), default=1.0) or 1.0
+            for r in pool:
+                r["score"] = float(r.get("score", 0.0)) / max_bm25
+        elif self.retriever_mode == "hybrid":
+            dense_pool = self.retriever.search(query, top_k=self.pool)
+            bm25_pool = self._get_bm25().search(query, top_k=self.pool)
+            try:
+                from src.retrieve import hybrid_search
+            except ImportError:
+                from retrieve import hybrid_search
+            pool = hybrid_search(dense_pool, bm25_pool, top_k=self.pool)
+            dense_scores = {c.get("chunk_id"): float(c.get("score", 0.0)) for c in dense_pool}
+            max_rrf = max((float(c.get("rrf_score", 0.0)) for c in pool), default=1.0) or 1.0
+            for c in pool:
+                c["score"] = dense_scores.get(c.get("chunk_id"), float(c.get("rrf_score", 0.0)) / max_rrf)
+        else:
+            pool = self.retriever.search(query, top_k=self.pool)
         if evidence == "gated":
             return rerank(pool, top_k=self.top_k, max_rel_drop=REL_GATE_DROP)
         if evidence:
@@ -287,9 +320,15 @@ class VeriMedPipeline:
             if entail >= tau and contra < CONTRA_REJECT:
                 label, action = "supported", "accepted"
             elif entail >= tau and contra >= CONTRA_REJECT:
-                # Conflicting passages: resolve only if supporting evidence tier strictly outranks contradicting tier
-                if LEVEL_WEIGHTS.get(tier_e, 0.2) > LEVEL_WEIGHTS.get(tier_c, 0.2):
+                # Conflicting passages: prefer higher evidence tier, then strictly newer publication year.
+                w_e = LEVEL_WEIGHTS.get(tier_e, 0.2)
+                w_c = LEVEL_WEIGHTS.get(tier_c, 0.2)
+                rec_e = recency_score(ctxs[idx_e].get("year"))
+                rec_c = recency_score(ctxs[idx_c].get("year"))
+                if w_e > w_c:
                     label, action = "supported", "conflict_resolved_higher_tier"
+                elif w_e == w_c and rec_e > rec_c:
+                    label, action = "supported", "conflict_resolved_more_recent"
                 else:
                     label, action = "conflicting", "uncertain"
             elif contra >= CONTRA_FAST_DROP and entail < UNCERTAIN_LOW:

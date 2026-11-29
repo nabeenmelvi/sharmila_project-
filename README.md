@@ -12,7 +12,7 @@ Evidence-aware biomedical Retrieval-Augmented Generation (RAG) with conflict-awa
 | `M4` | Dense FAISS | No | Answer-level LLM self-critique (`<= 2` loops) |
 | `M5` | Dense FAISS | No | Claim-level NLI verification (3-sentence windows) + unconditional repair |
 | `M6` | Dense FAISS | Yes (`0.75 * rel + 0.15 * level + 0.10 * recency`) | Claim-level NLI verification + unconditional repair |
-| `M7` | Dense FAISS | **Relevance-gated** (`max_rel_drop=0.15`) | **4-way conflict-aware & evidence-tier-calibrated** (`tau=0.45..0.55`) + contradiction-gated selective repair |
+| `M7` | Dense / Hybrid RRF | **Relevance-gated** (`max_rel_drop=0.15`) | **4-way conflict-aware & evidence-tier/recency-calibrated** (`tau=0.45..0.55`) + contradiction-gated selective repair |
 
 ## Project Structure
 
@@ -103,14 +103,14 @@ python src/baseline.py
 python src/evaluate.py
 python src/tune_evidence.py --split dev --gate 0.15
 
-# 4. Run M1-M7 experiments with dev-tuned weights (0.75, 0.15, 0.1)
+# 4. Run M1-M7 experiments with dev-tuned weights (0.75, 0.15, 0.1); optional --retriever hybrid|bm25|dense
 python src/run_experiments.py --systems M1 M2 M3 M4 M5 M6 M7 --split test --limit 40 --ev_weights 0.75 0.15 0.1
 
-# 5. Evaluate dual faithfulness, Holm-corrected statistics, and ablations
+# 5. Evaluate dual faithfulness (retrieved + common-pool), Holm-Bonferroni statistics, and ablations
 python src/evaluate_gen.py --split test --common_only
 python src/analyze_results.py --score_ablations
 
-# 6. Public PubMedQA benchmark evaluation
+# 6. Public PubMedQA benchmark evaluation (add --exclude_gold for leave-one-out stress test)
 python src/eval_pubmedqa.py --n 100 --systems M1 M2 M5 M7
 
 # 7. Human reliability audit (50 claims + 20 answers) & NLI threshold calibration

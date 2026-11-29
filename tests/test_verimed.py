@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src import evaluate, evaluate_gen, evidence, filter_topics, llm, pipeline
+from src import analyze_results, evaluate, evaluate_gen, evidence, filter_topics, llm, pipeline
 
 
 class DummyRetriever:
@@ -18,6 +18,7 @@ class DummyRetriever:
             {
                 "chunk_id": "100_c0",
                 "pmid": "100",
+                "rank": 1,
                 "score": 0.85,
                 "pub_types": ["Practice Guideline"],
                 "year": "2024",
@@ -27,6 +28,7 @@ class DummyRetriever:
             {
                 "chunk_id": "200_c0",
                 "pmid": "200",
+                "rank": 2,
                 "score": 0.90,
                 "pub_types": ["Journal Article"],
                 "year": "2012",
@@ -129,6 +131,49 @@ class TestPipeline(unittest.TestCase):
         out = pipe.verify_claims_adaptive(["Metformin reduces hepatic glucose output."], ctxs)
         self.assertEqual(out[0]["label"], "supported")
         self.assertEqual(out[0]["action"], "conflict_resolved_higher_tier")
+
+    def test_conflict_resolution_more_recent_tiebreak(self):
+        ctxs = [
+            {"pmid": "10", "year": "2025", "pub_types": ["Randomized Controlled Trial"],
+             "chunk_text": "Newer trial shows benefit."},
+            {"pmid": "20", "year": "2012", "pub_types": ["Randomized Controlled Trial"],
+             "chunk_text": "Older trial shows no benefit."},
+        ]
+        evidence.annotate(ctxs)
+        pipe = pipeline.VeriMedPipeline(
+            retriever=DummyRetriever(),
+            nli=lambda pairs: np.array([[0.05, 0.90, 0.05] if "Newer" in p else [0.80, 0.05, 0.15] for p, _ in pairs]),
+        )
+        out = pipe.verify_claims_adaptive(["Treatment shows benefit."], ctxs)
+        self.assertEqual(out[0]["label"], "supported")
+        self.assertEqual(out[0]["action"], "conflict_resolved_more_recent")
+
+    def test_pipeline_hybrid_retriever_mode(self):
+        class DummyBM25:
+            def search(self, query: str, top_k: int = 5):
+                return [{"chunk_id": "100_c0", "pmid": "100", "rank": 1, "score": 5.0,
+                         "pub_types": ["Practice Guideline"], "year": "2024", "chunk_text": "Metformin text."}][:top_k]
+
+        pipe = pipeline.VeriMedPipeline(
+            retriever=DummyRetriever(),
+            retriever_mode="hybrid",
+            bm25_retriever=DummyBM25(),
+        )
+        res = pipe.retrieve("metformin", evidence=False)
+        self.assertEqual(res[0]["pmid"], "100")
+        self.assertEqual(res[0]["retriever"], "hybrid_rrf")
+
+    def test_holm_all_correction_columns(self):
+        import pandas as pd
+        df = pd.DataFrame([
+            {"comparison": "A vs B", "metric": "m1", "p_value": 0.001},
+            {"comparison": "C vs B", "metric": "m2", "p_value": 0.044},
+        ])
+        out = analyze_results.apply_holm_correction(df)
+        self.assertIn("p_holm", out.columns)
+        self.assertIn("p_holm_all", out.columns)
+        self.assertGreater(out.loc[0, "p_holm_all"], out.loc[0, "p_value"])
+        self.assertEqual(out.loc[1, "p_holm"], 0.044)
 
 
 class TestTopicFilter(unittest.TestCase):

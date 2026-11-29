@@ -1,31 +1,31 @@
-comparison,metric,n_pairs,mean_a,mean_b,mean_diff,rank_biserial_r,wilcoxon_stat,p_value,significant_0_05,hypothesis,p_holm,significant_holm_0_05
-M5 vs M2,retrieved_faithfulness,40,0.7536,0.3438,0.4099,0.935,23.0,1e-06,True,Claim verification vs Standard RAG,6e-06,True
-M5 vs M2,unsupported_corpus_rate,40,0.2047,0.5933,-0.3886,-0.894,41.5,1e-06,True,Claim verification vs Standard RAG,6e-06,True
-M5 vs M2,citation_accuracy,39,0.7728,0.3679,0.4049,0.892,34.0,4e-06,True,Claim verification vs Standard RAG,2e-05,True
-M5 vs M2,correctness,40,0.75,0.7875,-0.0375,-0.231,30.0,0.438578,False,Claim verification vs Standard RAG,1.0,False
-M5 vs M2,answer_sentences,40,5.4,4.375,1.025,0.6,87.0,0.004357,True,Claim verification vs Standard RAG,0.021785,True
-M6 vs M2,retrieved_faithfulness,40,0.6882,0.3438,0.3444,0.744,95.0,6.4e-05,True,Full VeriMed vs Standard RAG,0.000192,True
-M6 vs M2,unsupported_corpus_rate,40,0.2993,0.5933,-0.2941,-0.641,133.0,0.000569,True,Full VeriMed vs Standard RAG,0.001707,True
-M6 vs M2,citation_accuracy,38,0.7258,0.3579,0.3679,0.733,84.0,0.000151,True,Full VeriMed vs Standard RAG,0.000453,True
-M6 vs M2,correctness,40,0.725,0.7875,-0.0625,-0.385,24.0,0.196706,False,Full VeriMed vs Standard RAG,1.0,False
-M6 vs M2,answer_sentences,40,4.175,4.375,-0.2,-0.106,236.0,0.597494,False,Full VeriMed vs Standard RAG,1.0,False
-M6 vs M3,retrieved_faithfulness,40,0.6882,0.2594,0.4288,0.85,50.0,8e-06,True,Claim verification on top of Evidence Agent,3.2e-05,True
-M6 vs M3,unsupported_corpus_rate,40,0.2993,0.7067,-0.4074,-0.838,54.0,1.1e-05,True,Claim verification on top of Evidence Agent,4.4e-05,True
-M6 vs M3,citation_accuracy,37,0.7184,0.2333,0.4851,0.859,44.5,9e-06,True,Claim verification on top of Evidence Agent,3.6e-05,True
-M6 vs M3,correctness,40,0.725,0.7625,-0.0375,-0.273,24.0,0.365712,False,Claim verification on top of Evidence Agent,1.0,False
-M6 vs M3,answer_sentences,40,4.175,4.0,0.175,0.076,275.0,0.697081,False,Claim verification on top of Evidence Agent,1.0,False
-M5 vs M4,retrieved_faithfulness,40,0.7536,0.3354,0.4182,0.907,34.5,1e-06,True,Claim-level vs Answer-level verification,6e-06,True
-M5 vs M4,unsupported_corpus_rate,40,0.2047,0.6067,-0.4019,-0.882,46.0,2e-06,True,Claim-level vs Answer-level verification,1e-05,True
-M5 vs M4,citation_accuracy,39,0.7728,0.3415,0.4314,0.919,28.5,1e-06,True,Claim-level vs Answer-level verification,6e-06,True
-M5 vs M4,correctness,40,0.75,0.7875,-0.0375,-0.231,30.0,0.438578,False,Claim-level vs Answer-level verification,1.0,False
-M5 vs M4,answer_sentences,40,5.4,4.325,1.075,0.677,65.5,0.001525,True,Claim-level vs Answer-level verification,0.00915,True
-M4 vs M2,retrieved_faithfulness,40,0.3354,0.3438,-0.0083,-0.136,28.5,0.688353,False,Answer-level critique vs Standard RAG,0.688353,False
-M4 vs M2,unsupported_corpus_rate,40,0.6067,0.5933,0.0133,0.179,32.0,0.581316,False,Answer-level critique vs Standard RAG,0.581316,False
-M4 vs M2,citation_accuracy,40,0.3329,0.3588,-0.0258,-0.321,26.5,0.326427,False,Answer-level critique vs Standard RAG,0.326427,False
-M4 vs M2,correctness,40,0.7875,0.7875,0.0,0.0,1.5,1.0,False,Answer-level critique vs Standard RAG,1.0,False
-M4 vs M2,answer_sentences,40,4.325,4.375,-0.05,0.0,14.0,1.0,False,Answer-level critique vs Standard RAG,1.0,False
-M3 vs M2,retrieved_faithfulness,40,0.2594,0.3438,-0.0844,-0.359,139.5,0.091527,False,Tuned Evidence Agent vs Standard RAG,0.183054,False
-M3 vs M2,unsupported_corpus_rate,40,0.7067,0.5933,0.1133,0.407,156.5,0.04424,True,Tuned Evidence Agent vs Standard RAG,0.08848,False
-M3 vs M2,citation_accuracy,38,0.2272,0.3382,-0.111,-0.43,85.5,0.065062,False,Tuned Evidence Agent vs Standard RAG,0.130124,False
-M3 vs M2,correctness,40,0.7625,0.7875,-0.025,-0.143,39.0,0.617075,False,Tuned Evidence Agent vs Standard RAG,1.0,False
-M3 vs M2,answer_sentences,40,4.0,4.375,-0.375,-0.235,144.5,0.275409,False,Tuned Evidence Agent vs Standard RAG,1.0,False
+comparison,metric,n_pairs,mean_a,mean_b,mean_diff,rank_biserial_r,wilcoxon_stat,p_value,significant_0_05,hypothesis,p_holm,significant_holm_0_05,p_holm_all,significant_holm_all_0_05
+M5 vs M2,retrieved_faithfulness,40,0.7536,0.3438,0.4099,0.935,23.0,1e-06,True,Claim verification vs Standard RAG,6e-06,True,3e-05,True
+M5 vs M2,unsupported_common_pool_rate,40,0.2047,0.5933,-0.3886,-0.894,41.5,1e-06,True,Claim verification vs Standard RAG,6e-06,True,3e-05,True
+M5 vs M2,citation_accuracy,39,0.7728,0.3679,0.4049,0.892,34.0,4e-06,True,Claim verification vs Standard RAG,2e-05,True,0.0001,True
+M5 vs M2,correctness,40,0.75,0.7875,-0.0375,-0.231,30.0,0.438578,False,Claim verification vs Standard RAG,1.0,False,1.0,False
+M5 vs M2,answer_sentences,40,5.4,4.375,1.025,0.6,87.0,0.004357,True,Claim verification vs Standard RAG,0.021785,True,0.074069,False
+M6 vs M2,retrieved_faithfulness,40,0.6882,0.3438,0.3444,0.744,95.0,6.4e-05,True,Full VeriMed vs Standard RAG,0.000192,True,0.001344,True
+M6 vs M2,unsupported_common_pool_rate,40,0.2993,0.5933,-0.2941,-0.641,133.0,0.000569,True,Full VeriMed vs Standard RAG,0.001707,True,0.010811,True
+M6 vs M2,citation_accuracy,38,0.7258,0.3579,0.3679,0.733,84.0,0.000151,True,Full VeriMed vs Standard RAG,0.000453,True,0.00302,True
+M6 vs M2,correctness,40,0.725,0.7875,-0.0625,-0.385,24.0,0.196706,False,Full VeriMed vs Standard RAG,1.0,False,1.0,False
+M6 vs M2,answer_sentences,40,4.175,4.375,-0.2,-0.106,236.0,0.597494,False,Full VeriMed vs Standard RAG,1.0,False,1.0,False
+M6 vs M3,retrieved_faithfulness,40,0.6882,0.2594,0.4288,0.85,50.0,8e-06,True,Claim verification on top of Evidence Agent,3.2e-05,True,0.000192,True
+M6 vs M3,unsupported_common_pool_rate,40,0.2993,0.7067,-0.4074,-0.838,54.0,1.1e-05,True,Claim verification on top of Evidence Agent,4.4e-05,True,0.000242,True
+M6 vs M3,citation_accuracy,37,0.7184,0.2333,0.4851,0.859,44.5,9e-06,True,Claim verification on top of Evidence Agent,3.6e-05,True,0.000207,True
+M6 vs M3,correctness,40,0.725,0.7625,-0.0375,-0.273,24.0,0.365712,False,Claim verification on top of Evidence Agent,1.0,False,1.0,False
+M6 vs M3,answer_sentences,40,4.175,4.0,0.175,0.076,275.0,0.697081,False,Claim verification on top of Evidence Agent,1.0,False,1.0,False
+M5 vs M4,retrieved_faithfulness,40,0.7536,0.3354,0.4182,0.907,34.5,1e-06,True,Claim-level vs Answer-level verification,6e-06,True,3e-05,True
+M5 vs M4,unsupported_common_pool_rate,40,0.2047,0.6067,-0.4019,-0.882,46.0,2e-06,True,Claim-level vs Answer-level verification,1e-05,True,5.2e-05,True
+M5 vs M4,citation_accuracy,39,0.7728,0.3415,0.4314,0.919,28.5,1e-06,True,Claim-level vs Answer-level verification,6e-06,True,3e-05,True
+M5 vs M4,correctness,40,0.75,0.7875,-0.0375,-0.231,30.0,0.438578,False,Claim-level vs Answer-level verification,1.0,False,1.0,False
+M5 vs M4,answer_sentences,40,5.4,4.325,1.075,0.677,65.5,0.001525,True,Claim-level vs Answer-level verification,0.00915,True,0.02745,True
+M4 vs M2,retrieved_faithfulness,40,0.3354,0.3438,-0.0083,-0.136,28.5,0.688353,False,Answer-level critique vs Standard RAG,0.688353,False,1.0,False
+M4 vs M2,unsupported_common_pool_rate,40,0.6067,0.5933,0.0133,0.179,32.0,0.581316,False,Answer-level critique vs Standard RAG,0.581316,False,1.0,False
+M4 vs M2,citation_accuracy,40,0.3329,0.3588,-0.0258,-0.321,26.5,0.326427,False,Answer-level critique vs Standard RAG,0.326427,False,1.0,False
+M4 vs M2,correctness,40,0.7875,0.7875,0.0,0.0,1.5,1.0,False,Answer-level critique vs Standard RAG,1.0,False,1.0,False
+M4 vs M2,answer_sentences,40,4.325,4.375,-0.05,0.0,14.0,1.0,False,Answer-level critique vs Standard RAG,1.0,False,1.0,False
+M3 vs M2,retrieved_faithfulness,40,0.2594,0.3438,-0.0844,-0.359,139.5,0.091527,False,Tuned Evidence Agent vs Standard RAG,0.183054,False,1.0,False
+M3 vs M2,unsupported_common_pool_rate,40,0.7067,0.5933,0.1133,0.407,156.5,0.04424,True,Tuned Evidence Agent vs Standard RAG,0.08848,False,0.70784,False
+M3 vs M2,citation_accuracy,38,0.2272,0.3382,-0.111,-0.43,85.5,0.065062,False,Tuned Evidence Agent vs Standard RAG,0.130124,False,0.97593,False
+M3 vs M2,correctness,40,0.7625,0.7875,-0.025,-0.143,39.0,0.617075,False,Tuned Evidence Agent vs Standard RAG,1.0,False,1.0,False
+M3 vs M2,answer_sentences,40,4.0,4.375,-0.375,-0.235,144.5,0.275409,False,Tuned Evidence Agent vs Standard RAG,1.0,False,1.0,False

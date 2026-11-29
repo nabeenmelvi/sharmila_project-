@@ -41,6 +41,8 @@ def main():
     ap.add_argument("--systems", nargs="+", default=list(SYSTEMS), choices=list(SYSTEMS))
     ap.add_argument("--split", default="dev", choices=["dev", "test", "all"])
     ap.add_argument("--questions", default="data/questions.json")
+    ap.add_argument("--retriever", default="dense", choices=["dense", "bm25", "hybrid"],
+                    help="Retrieval backend for RAG systems")
     ap.add_argument("--limit", type=int, default=0, help="Only first N questions (smoke test)")
     args = ap.parse_args()
 
@@ -48,17 +50,18 @@ def main():
     questions = [q for q in questions if args.split == "all" or q.get("split") == args.split]
     if args.limit:
         questions = questions[: args.limit]
-    logger.info(f"{len(questions)} questions ({args.split})")
+    logger.info(f"{len(questions)} questions ({args.split}, retriever={args.retriever})")
 
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
     try:
         from src.evidence import DEFAULT_WEIGHTS
     except ImportError:
         from evidence import DEFAULT_WEIGHTS
-    logger.info(f"Evidence Agent weights (a, b, c) = {DEFAULT_WEIGHTS}  [used by M3 and M6]")
-    pipe = VeriMedPipeline()
+    logger.info(f"Evidence Agent weights (a, b, c) = {DEFAULT_WEIGHTS}  [used by M3, M6, M7]")
+    pipe = VeriMedPipeline(retriever_mode=args.retriever)
+    suffix = "" if args.retriever == "dense" else f"_{args.retriever}"
     for system in args.systems:
-        path = RUNS_DIR / f"{system}_{args.split}.jsonl"
+        path = RUNS_DIR / f"{system}_{args.split}{suffix}.jsonl"
         done = set()
         if path.exists():
             done = {json.loads(l)["question_id"] for l in open(path, encoding="utf-8") if l.strip()}

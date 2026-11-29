@@ -201,8 +201,8 @@ def main():
                 system=system, question_id=r["question_id"], correctness=corr,
                 retrieved_faithfulness=ret_faith,
                 unsupported_retrieved_rate=ret_unsup,
-                unsupported_corpus_rate=unsup_corpus / n,
-                corpus_support_rate=1.0 - (unsup_corpus / n),
+                unsupported_common_pool_rate=unsup_corpus / n,
+                common_pool_support_rate=1.0 - (unsup_corpus / n),
                 contradicted_rate_auto=contra_corpus / n,
                 citation_accuracy=(ok / cited) if cited else np.nan,
                 cited_sentences=cited, answer_sentences=len(sents), latency_s=r["latency_s"],
@@ -213,7 +213,7 @@ def main():
     for system, g in df.groupby("system"):
         row = {"system": system, "n": len(g)}
         for col in ("correctness", "retrieved_faithfulness", "unsupported_retrieved_rate",
-                    "unsupported_corpus_rate", "corpus_support_rate", "contradicted_rate_auto",
+                    "unsupported_common_pool_rate", "common_pool_support_rate", "contradicted_rate_auto",
                     "citation_accuracy", "answer_sentences", "latency_s", "llm_calls", "loops"):
             vals = g[col].dropna()
             if len(vals) == 0:

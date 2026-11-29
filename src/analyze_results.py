@@ -70,25 +70,30 @@ def paired_wilcoxon(df: pd.DataFrame, sys_a: str, sys_b: str, metric: str) -> Di
     }
 
 
+def _holm_array(pvals: np.ndarray) -> np.ndarray:
+    order = np.argsort(pvals)
+    m = len(pvals)
+    adj = np.empty(m, dtype=float)
+    prev = 0.0
+    for k, pos in enumerate(order):
+        val = min(1.0, max(prev, (m - k) * pvals[pos]))
+        adj[pos] = val
+        prev = val
+    return np.round(adj, 6)
+
+
 def apply_holm_correction(sig_df: pd.DataFrame) -> pd.DataFrame:
-    """Apply Holm-Bonferroni step-down correction within each metric family."""
+    """Apply Holm-Bonferroni correction within each metric family and across all tests."""
     if sig_df.empty:
         return sig_df
     sig_df = sig_df.copy()
     sig_df["p_holm"] = np.nan
-    for metric, idx in sig_df.groupby("metric").groups.items():
+    for _, idx in sig_df.groupby("metric").groups.items():
         idxs = list(idx)
-        pvals = sig_df.loc[idxs, "p_value"].to_numpy(dtype=float)
-        order = np.argsort(pvals)
-        m = len(pvals)
-        adj = np.empty(m, dtype=float)
-        prev = 0.0
-        for k, pos in enumerate(order):
-            val = min(1.0, max(prev, (m - k) * pvals[pos]))
-            adj[pos] = val
-            prev = val
-        sig_df.loc[idxs, "p_holm"] = np.round(adj, 6)
+        sig_df.loc[idxs, "p_holm"] = _holm_array(sig_df.loc[idxs, "p_value"].to_numpy(dtype=float))
     sig_df["significant_holm_0_05"] = sig_df["p_holm"] < 0.05
+    sig_df["p_holm_all"] = _holm_array(sig_df["p_value"].to_numpy(dtype=float))
+    sig_df["significant_holm_all_0_05"] = sig_df["p_holm_all"] < 0.05
     return sig_df
 
 
@@ -248,7 +253,11 @@ def render_ieee_markdown(sig_df: pd.DataFrame, prof_df: pd.DataFrame, abl_df: pd
     ir_path = RESULTS_DIR / "evaluation_summary.csv"
     if ir_path.exists():
         lines.extend(["## Table II: Retrieval Benchmark (`n=79`, Deduplicated PMIDs)", ""])
-        lines.append(df_to_markdown(pd.read_csv(ir_path)))
+        ir_df = pd.read_csv(ir_path, index_col=0).rename_axis("retriever").reset_index()
+        ir_df["retriever"] = ir_df["retriever"].replace({
+            "m1": "R1 (BM25)", "m2": "R2 (Dense FAISS)", "m3": "R3 (Hybrid RRF)"
+        })
+        lines.append(df_to_markdown(ir_df))
         lines.append("")
 
     if not prof_df.empty:
@@ -291,8 +300,8 @@ def main():
     if per_q_path.exists():
         df_q = pd.read_csv(per_q_path)
         for sys_a, sys_b, label in COMPARISONS:
-            for metric in ("retrieved_faithfulness", "unsupported_corpus_rate", "unsupported_rate",
-                           "citation_accuracy", "correctness", "answer_sentences"):
+            for metric in ("retrieved_faithfulness", "unsupported_common_pool_rate", "unsupported_corpus_rate",
+                           "unsupported_rate", "citation_accuracy", "correctness", "answer_sentences"):
                 if metric not in df_q.columns:
                     continue
                 row = paired_wilcoxon(df_q, sys_a, sys_b, metric)
@@ -364,10 +373,16 @@ def main():
             summary.update(score_run_nli(pipe, rows, questions, docs, base_pools))
         abl_rows.append(summary)
     abl_df = pd.DataFrame(abl_rows)
+    abl_out = RESULTS_DIR / f"ablation_summary_{args.split}.csv"
     if not abl_df.empty:
+        if pipe is None and abl_out.exists():
+            prev = pd.read_csv(abl_out)
+            keep_cols = [c for c in ("variant", "unsupported_rate", "citation_accuracy", "answer_sentences") if c in prev.columns]
+            if len(keep_cols) > 1:
+                abl_df = pd.merge(abl_df, prev[keep_cols], on="variant", how="left")
         cols = ["variant"] + [c for c in abl_df.columns if c != "variant"]
         abl_df = abl_df[cols]
-    abl_df.to_csv(RESULTS_DIR / f"ablation_summary_{args.split}.csv", index=False)
+    abl_df.to_csv(abl_out, index=False)
 
     # 4. Reproducibility check between repeated b=0.30 M6 runs
     repro = check_reproducibility(

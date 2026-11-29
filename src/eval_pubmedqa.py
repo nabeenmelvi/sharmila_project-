@@ -29,13 +29,13 @@ if str(BASE_DIR) not in sys.path:
 try:
     from src import llm
     from src.chunk_embed import build_faiss_index, chunk_text, prepare_chunks, save_index_and_metadata
-    from src.evaluate_gen import POOL_K, THRESH, attach_citations, audit_support, ci95, judge
+    from src.evaluate_gen import POOL_K, THRESH, attach_citations, audit_support_batch, ci95, judge
     from src.pipeline import CITE_RE, SYSTEMS, VeriMedPipeline, split_sentences, strip_citations
     from src.retrieve import DenseRetriever
 except ImportError:
     import llm
     from chunk_embed import build_faiss_index, chunk_text, prepare_chunks, save_index_and_metadata
-    from evaluate_gen import POOL_K, THRESH, attach_citations, audit_support, ci95, judge
+    from evaluate_gen import POOL_K, THRESH, attach_citations, audit_support_batch, ci95, judge
     from pipeline import CITE_RE, SYSTEMS, VeriMedPipeline, split_sentences, strip_citations
     from retrieve import DenseRetriever
 
@@ -80,6 +80,8 @@ def main():
     ap.add_argument("--systems", nargs="+", default=["M1", "M2", "M5", "M7"], choices=list(SYSTEMS))
     ap.add_argument("--no_judge", action="store_true")
     ap.add_argument("--score_only", action="store_true")
+    ap.add_argument("--exclude_gold", action="store_true",
+                    help="Exclude each query's source PMID during retrieval (leave-one-out stress test)")
     args = ap.parse_args()
 
     raw = ensure_pubmedqa_index(BASE_DIR / args.raw)
@@ -98,13 +100,39 @@ def main():
         for pmid in picked_ids
     }
 
-    retriever = DenseRetriever(prefix="pubmedqa")
-    pipe = VeriMedPipeline(retriever=retriever)
+    base_retriever = DenseRetriever(prefix="pubmedqa")
+    excluded_pmid = None
+
+    class FilteredRetriever:
+        metadata = getattr(base_retriever, "metadata", [])
+
+        def search(self, query: str, top_k: int = 5):
+            if not args.exclude_gold or excluded_pmid is None:
+                return base_retriever.search(query, top_k=top_k)
+            hits = [h for h in base_retriever.search(query, top_k=top_k * 2) if str(h.get("pmid")) != excluded_pmid]
+            return hits[:top_k]
+
+    pipe = VeriMedPipeline(retriever=FilteredRetriever())
+    orig_nli = pipe.nli_probs
+    nli_cache = {}
+
+    def cached_nli(pairs):
+        if not pairs:
+            return np.zeros((0, 3))
+        missing = [p for p in dict.fromkeys(pairs) if p not in nli_cache]
+        if missing:
+            probs = orig_nli(missing)
+            for pair, row in zip(missing, probs):
+                nli_cache[pair] = row
+        return np.asarray([nli_cache[p] for p in pairs], dtype=float)
+
+    pipe.nli_probs = cached_nli
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    tag = "pubmedqa_loo" if args.exclude_gold else "pubmedqa"
 
     if not args.score_only:
         for sys_name in args.systems:
-            out_path = RUNS_DIR / f"pubmedqa_{sys_name}.jsonl"
+            out_path = RUNS_DIR / f"{tag}_{sys_name}.jsonl"
             done = set()
             if out_path.exists():
                 done = {json.loads(l)["question_id"] for l in open(out_path, encoding="utf-8") if l.strip()}
@@ -112,44 +140,45 @@ def main():
                 for i, (qid, q) in enumerate(questions.items(), 1):
                     if qid in done:
                         continue
+                    excluded_pmid = q["pmid"]
                     try:
                         res = pipe.run(sys_name, q["question"])
                     except Exception as e:
-                        logger.error(f"PubMedQA {sys_name} {qid} failed: {e}")
+                        logger.error(f"{tag} {sys_name} {qid} failed: {e}")
                         continue
                     res["question_id"] = qid
                     f.write(json.dumps(res, ensure_ascii=False) + "\n")
                     f.flush()
                     if i % 10 == 0 or i == len(questions):
-                        logger.info(f"PubMedQA {sys_name} {i}/{len(questions)} {qid} {res['latency_s']}s")
+                        logger.info(f"{tag} {sys_name} {i}/{len(questions)} {qid} {res['latency_s']}s")
 
     # Scoring
     per_q = []
     base_pools = {}
     for sys_name in args.systems:
-        out_path = RUNS_DIR / f"pubmedqa_{sys_name}.jsonl"
+        out_path = RUNS_DIR / f"{tag}_{sys_name}.jsonl"
         if not out_path.exists():
             continue
         runs = [json.loads(l) for l in open(out_path, encoding="utf-8") if l.strip()]
-        logger.info(f"Scoring PubMedQA {sys_name} ({len(runs)} answers)...")
+        logger.info(f"Scoring {tag} {sys_name} ({len(runs)} answers)...")
         for r in runs:
             qid = r["question_id"]
             if qid not in questions:
                 continue
             q = questions[qid]
+            excluded_pmid = q["pmid"]
             if qid not in base_pools:
-                texts = [c["chunk_text"] for c in retriever.search(q["question"], top_k=POOL_K)]
-                texts += chunk_text(" ".join(q["contexts"]))
+                texts = [c["chunk_text"] for c in FilteredRetriever().search(q["question"], top_k=POOL_K)]
+                if not args.exclude_gold:
+                    texts += chunk_text(" ".join(q["contexts"]))
                 base_pools[qid] = list(dict.fromkeys(texts))
             own = [c["chunk_text"] for c in r.get("contexts", [])]
             pool = list(dict.fromkeys(base_pools[qid] + own))
             sents = split_sentences(strip_citations(r["answer"]))
-            unsup_c = unsup_r = 0
-            for s in sents:
-                if audit_support(pipe, s, pool)[0] < THRESH:
-                    unsup_c += 1
-                if own and audit_support(pipe, s, own)[0] < THRESH:
-                    unsup_r += 1
+            pool_res = audit_support_batch(pipe, sents, pool)
+            ret_res = audit_support_batch(pipe, sents, own) if own else []
+            unsup_c = sum(1 for e, _ in pool_res if e < THRESH)
+            unsup_r = sum(1 for e, _ in ret_res if e < THRESH) if own else 0
             ctx_by_pmid = {}
             for c in r.get("contexts", []):
                 ctx_by_pmid.setdefault(c["pmid"], []).append(c["chunk_text"])
@@ -158,15 +187,16 @@ def main():
                 for pmid in CITE_RE.findall(s):
                     cited += 1
                     if pmid in ctx_by_pmid:
-                        ok += int(audit_support(pipe, strip_citations(s), ctx_by_pmid[pmid])[0] >= THRESH)
+                        ok += int(audit_support_batch(pipe, [strip_citations(s)], ctx_by_pmid[pmid])[0][0] >= THRESH)
             n = max(len(sents), 1)
-            gold5 = int(any(c.get("pmid") == q["pmid"] for c in r.get("contexts", [])[:5])) if own else np.nan
+            gold5 = int(any(c.get("pmid") == q["pmid"] for c in r.get("contexts", [])[:5])) if (own and not args.exclude_gold) else np.nan
             per_q.append(dict(
                 system=sys_name, question_id=qid,
                 correctness=None if args.no_judge else judge(q["question"], q["expected_answer"], r["answer"]),
                 retrieved_faithfulness=(1.0 - unsup_r / n) if own else np.nan,
                 unsupported_retrieved_rate=(unsup_r / n) if own else np.nan,
-                unsupported_corpus_rate=unsup_c / n,
+                unsupported_common_pool_rate=unsup_c / n,
+                common_pool_support_rate=1.0 - (unsup_c / n),
                 citation_accuracy=(ok / cited) if cited else np.nan,
                 gold_at_5=gold5,
                 answer_sentences=len(sents),
@@ -181,7 +211,7 @@ def main():
     for sys_name, g in df.groupby("system"):
         row = {"system": sys_name, "n": len(g)}
         for col in ("correctness", "retrieved_faithfulness", "unsupported_retrieved_rate",
-                    "unsupported_corpus_rate", "citation_accuracy", "gold_at_5",
+                    "unsupported_common_pool_rate", "common_pool_support_rate", "citation_accuracy", "gold_at_5",
                     "answer_sentences", "latency_s", "llm_calls", "loops"):
             vals = g[col].dropna()
             if len(vals) == 0:
@@ -191,9 +221,9 @@ def main():
             row[col + "_ci"] = f"[{lo:.3f}, {hi:.3f}]"
         out.append(row)
     summary = pd.DataFrame(out)
-    df.to_csv(BASE_DIR / "results" / "pubmedqa_per_question.csv", index=False)
-    summary.to_csv(BASE_DIR / "results" / "pubmedqa_summary.csv", index=False)
-    print("\n=== PubMedQA Summary ===")
+    df.to_csv(BASE_DIR / "results" / f"{tag}_per_question.csv", index=False)
+    summary.to_csv(BASE_DIR / "results" / f"{tag}_summary.csv", index=False)
+    print(f"\n=== {tag.upper()} Summary ===")
     print(summary.to_string(index=False))
 
 

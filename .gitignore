@@ -34,6 +34,9 @@ index/*.index
 index/*.faiss
 index/*.pkl
 
+# Keep human-audit blinding keys private until independent annotation finishes
+results/*_key.csv
+
 # IDE & Editor settings
 .vscode/
 .idea/
