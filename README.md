@@ -57,7 +57,8 @@ verimed-rag/
 │   ├── eval_pubmedqa.py               # Public PubMedQA benchmark evaluator
 │   ├── analyze_results.py             # Wilcoxon + Holm-Bonferroni + rank-biserial r + ablations
 │   ├── audit_sample.py                # Blinded 50-claim & 20-answer audit + P/R/F1/FAR/FRR/kappa
-│   ├── calibrate_nli.py               # NLI threshold sweep & verifier comparison
+│   ├── calibrate_threshold.py         # DEV-split human-labeled NLI support threshold sweep (make / score)
+│   ├── calibrate_nli.py               # Test-split audit threshold sweep & --dev_m7 check
 │   └── ask.py                         # Interactive / single-question Q&A CLI
 └── tests/
     └── test_verimed.py                # Offline unit tests
@@ -113,13 +114,16 @@ python src/analyze_results.py --score_ablations
 # 6. Public PubMedQA benchmark evaluation (add --exclude_gold for leave-one-out stress test)
 python src/eval_pubmedqa.py --n 100 --systems M1 M2 M5 M7
 
-# 7. Dev-split M7 calibration, human reliability audit (50 claims + 20 answers), and NLI calibration
-python src/calibrate_nli.py --dev_m7
+# 7. Human-labeled DEV threshold calibration (separate from test audit claims; override via $env:NLI_THRESHOLD)
+python src/run_experiments.py --systems M5 M6 --split dev --ev_weights 0.75 0.15 0.1
+python src/calibrate_threshold.py make --n 60
+python src/calibrate_threshold.py score
+
+# 8. Test-split human reliability audit (50 claims + 20 answers, strictly separate from dev calibration)
 python src/audit_sample.py --interactive
 python src/audit_sample.py --score
-python src/calibrate_nli.py
 
-# Or run all pending long-running Ollama benchmarks sequentially (resumable per question):
+# Or run all pending long-running Ollama benchmarks sequentially (add -Full64 for all 64 test questions):
 # .\scripts\run_remaining_experiments.ps1
 ```
 

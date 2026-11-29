@@ -4,6 +4,7 @@ M1 LLM only | M2 standard RAG | M3 RAG + Evidence Agent
 M4 RAG + answer-level verification | M5 RAG + claim-level verification + targeted repair
 M6 full (Evidence Agent + claim-level verification + repair)
 """
+import os
 import re
 import sys
 import time
@@ -92,8 +93,11 @@ def merge_ctxs(old: List[Dict], new: List[Dict], cap: int = 10) -> List[Dict]:
 
 class VeriMedPipeline:
     def __init__(self, retriever=None, nli: Optional[Callable] = None, top_k: int = 5,
-                 pool: int = 20, max_loops: int = 2, threshold: float = 0.5,
+                 pool: int = 20, max_loops: int = 2,
+                 threshold: Optional[float] = None,
                  retriever_mode: str = "dense", bm25_retriever=None):
+        if threshold is None:
+            threshold = float(os.getenv("NLI_THRESHOLD", 0.5))
         if retriever is None:
             try:
                 from src.retrieve import DenseRetriever

@@ -201,6 +201,48 @@ class TestPipeline(unittest.TestCase):
                 (audit_sample.CLAIMS_CSV, audit_sample.CLAIMS_KEY_CSV,
                  audit_sample.ANSWERS_CSV, audit_sample.ANSWERS_KEY_CSV) = orig
 
+    def test_nli_threshold_env_override_and_calibrate_threshold(self):
+        import json, os, tempfile
+        import pandas as pd
+        from src import calibrate_threshold
+        orig_env = os.environ.get("NLI_THRESHOLD")
+        try:
+            os.environ["NLI_THRESHOLD"] = "0.62"
+            p_env = pipeline.VeriMedPipeline(retriever=DummyRetriever())
+            self.assertAlmostEqual(p_env.threshold, 0.62)
+        finally:
+            if orig_env is None:
+                os.environ.pop("NLI_THRESHOLD", None)
+            else:
+                os.environ["NLI_THRESHOLD"] = orig_env
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            orig_paths = (calibrate_threshold.RUNS, calibrate_threshold.SHEET,
+                          calibrate_threshold.KEY, calibrate_threshold.OUT)
+            try:
+                calibrate_threshold.RUNS = tdir
+                calibrate_threshold.SHEET = tdir / "dev_claims_to_label.csv"
+                calibrate_threshold.KEY = tdir / "dev_claims_key.csv"
+                calibrate_threshold.OUT = tdir / "nli_calibration.json"
+                rows = [{"question_id": "q1", "question": "Q?",
+                         "contexts": [{"chunk_text": "Metformin lowers blood glucose in adults."}],
+                         "claims": [{"claim": f"Claim {i}", "entail": i / 45.0, "contra": 0.05}
+                                    for i in range(45)]}]
+                (tdir / "M5_dev.jsonl").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+                calibrate_threshold.make(n=45, seed=1, systems=["M5"], split="dev")
+                df_s = pd.read_csv(calibrate_threshold.SHEET)
+                df_k = pd.read_csv(calibrate_threshold.KEY)
+                df_s["human_supported"] = (df_k["entail"] >= 0.60).astype(int)
+                df_s.to_csv(calibrate_threshold.SHEET, index=False)
+                calibrate_threshold.score()
+                saved = json.loads(calibrate_threshold.OUT.read_text(encoding="utf-8"))
+                self.assertEqual(saved["n_labelled"], 45)
+                self.assertGreaterEqual(saved["entail_threshold"], 0.55)
+            finally:
+                (calibrate_threshold.RUNS, calibrate_threshold.SHEET,
+                 calibrate_threshold.KEY, calibrate_threshold.OUT) = orig_paths
+
 
 class TestTopicFilter(unittest.TestCase):
     def test_mesh_rules(self):
