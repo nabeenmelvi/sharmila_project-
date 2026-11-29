@@ -1,11 +1,13 @@
-"""Calibrate NLI entailment thresholds and compare NLI verifiers on human-labeled claims.
+"""Calibrate NLI entailment thresholds and M7 evidence-tier settings on dev or human-labeled claims.
 
 Usage:
     python src/calibrate_nli.py
+    python src/calibrate_nli.py --dev_m7
     python src/calibrate_nli.py --nli_model cross-encoder/nli-deberta-v3-base
     python src/calibrate_nli.py --nli_model MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli
 """
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -19,19 +21,88 @@ if str(BASE_DIR) not in sys.path:
 
 try:
     from src.evaluate_gen import audit_support_batch
-    from src.pipeline import NLI_MODEL, VeriMedPipeline
+    from src.evidence import rerank
+    from src.pipeline import NLI_MODEL, TIER_THRESHOLDS, VeriMedPipeline
 except ImportError:
     from evaluate_gen import audit_support_batch
-    from pipeline import NLI_MODEL, VeriMedPipeline
+    from evidence import rerank
+    from pipeline import NLI_MODEL, TIER_THRESHOLDS, VeriMedPipeline
 
 CLAIMS_CSV = BASE_DIR / "results" / "human_audit_claims.csv"
+
+
+def run_dev_m7_calibration():
+    """Calibrate M7 relevance gate & evidence-tier thresholds strictly on the dev split (n=15)."""
+    from src.retrieve import DenseRetriever
+    questions = [q for q in json.load(open(BASE_DIR / "data" / "questions.json", encoding="utf-8"))
+                 if q.get("split") == "dev"]
+    ret = DenseRetriever()
+    pools = [(q, ret.search(q["question"], top_k=20)) for q in questions]
+
+    rows = []
+    for gate in (None, 0.20, 0.15, 0.12, 0.08):
+        g_hits, high_cnt, guid_cnt, tot_ctx = 0, 0, 0, 0
+        for q, pool in pools:
+            top5 = rerank([dict(r) for r in pool], top_k=5, a=0.75, b=0.15, c=0.10, max_rel_drop=gate)
+            g_hits += int(any(c["pmid"] in q["ground_truth_pmids"] for c in top5))
+            tot_ctx += len(top5)
+            high_cnt += sum(c.get("evidence_level") in {"guideline", "systematic_review"} for c in top5)
+            guid_cnt += sum(c.get("evidence_level") == "guideline" for c in top5)
+        rows.append({
+            "kind": "relevance_gate",
+            "setting": "none" if gate is None else f"gate_{gate:.2f}",
+            "dev_n": len(questions),
+            "gold_at_5": round(g_hits / max(len(questions), 1), 3),
+            "high_evid_share": round(high_cnt / max(tot_ctx, 1), 3),
+            "guideline_share": round(guid_cnt / max(tot_ctx, 1), 3),
+            "tier_thresholds": str(TIER_THRESHOLDS),
+        })
+
+    # If M7_dev.jsonl exists, sweep M7 threshold presets on existing dev runs cleanly (no test leakage).
+    dev_m7 = BASE_DIR / "results" / "runs" / "M7_dev.jsonl"
+    if dev_m7.exists():
+        dev_runs = [json.loads(l) for l in open(dev_m7, encoding="utf-8") if l.strip()]
+        presets = {
+            "flat_0.50": {k: 0.50 for k in TIER_THRESHOLDS},
+            "calibrated_0.45_0.55": dict(TIER_THRESHOLDS),
+            "strict_0.45_0.65": {"guideline": 0.45, "systematic_review": 0.48, "rct": 0.50,
+                                 "observational": 0.58, "review": 0.62, "other": 0.65},
+        }
+        for name, tmap in presets.items():
+            accepted = dropped = total = 0
+            for r in dev_runs:
+                for c in r.get("claims", []):
+                    total += 1
+                    tau = tmap.get(c.get("tier", "other"), 0.55)
+                    if float(c.get("entail", 0.0)) >= tau and float(c.get("contra", 0.0)) < 0.45:
+                        accepted += 1
+                    else:
+                        dropped += 1
+            rows.append({
+                "kind": "tier_preset_dev_claims",
+                "setting": name,
+                "dev_n": len(dev_runs),
+                "claim_accept_rate": round(accepted / max(total, 1), 3),
+                "claim_reject_rate": round(dropped / max(total, 1), 3),
+                "tier_thresholds": str(tmap),
+            })
+
+    out_csv = BASE_DIR / "results" / "m7_dev_calibration.csv"
+    df_out = pd.DataFrame(rows)
+    df_out.to_csv(out_csv, index=False)
+    print(f"Saved dev-split M7 calibration to {out_csv}\n{df_out.to_string(index=False)}")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--nli_model", default=NLI_MODEL)
     ap.add_argument("--claims_csv", default=str(CLAIMS_CSV))
+    ap.add_argument("--dev_m7", action="store_true", help="Calibrate M7 gates/tiers on dev split")
     args = ap.parse_args()
+
+    if args.dev_m7:
+        run_dev_m7_calibration()
+        return
 
     path = Path(args.claims_csv)
     if not path.exists():

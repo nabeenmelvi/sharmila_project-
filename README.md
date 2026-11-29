@@ -107,16 +107,20 @@ python src/tune_evidence.py --split dev --gate 0.15
 python src/run_experiments.py --systems M1 M2 M3 M4 M5 M6 M7 --split test --limit 40 --ev_weights 0.75 0.15 0.1
 
 # 5. Evaluate dual faithfulness (retrieved + common-pool), Holm-Bonferroni statistics, and ablations
-python src/evaluate_gen.py --split test --common_only
+python src/evaluate_gen.py --split test --reuse_eval M1 M2 M3 M4 M5 M6 --common_only
 python src/analyze_results.py --score_ablations
 
 # 6. Public PubMedQA benchmark evaluation (add --exclude_gold for leave-one-out stress test)
 python src/eval_pubmedqa.py --n 100 --systems M1 M2 M5 M7
 
-# 7. Human reliability audit (50 claims + 20 answers) & NLI threshold calibration
+# 7. Dev-split M7 calibration, human reliability audit (50 claims + 20 answers), and NLI calibration
+python src/calibrate_nli.py --dev_m7
 python src/audit_sample.py --interactive
 python src/audit_sample.py --score
 python src/calibrate_nli.py
+
+# Or run all pending long-running Ollama benchmarks sequentially (resumable per question):
+# .\scripts\run_remaining_experiments.ps1
 ```
 
 ### 3. Ask Custom Questions & Run Unit Tests

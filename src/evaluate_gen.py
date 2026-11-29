@@ -93,10 +93,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", default="test")
     ap.add_argument("--questions", default="data/questions.json")
+    ap.add_argument("--suffix", default="", help="Run filename suffix, e.g. _hybrid")
     ap.add_argument("--no_judge", action="store_true", help="Skip LLM-judged correctness")
     ap.add_argument("--reuse_judge", nargs="*", default=[], metavar="SYSTEM",
                     help="Reuse correctness from the previous per_question csv for these systems "
                          "(only if their answers have not changed)")
+    ap.add_argument("--reuse_eval", nargs="*", default=[], metavar="SYSTEM",
+                    help="Reuse full per_question csv rows (NLI + judge) for unchanged systems")
     ap.add_argument("--common_only", action="store_true",
                     help="Score only questions that every available system has answered")
     args = ap.parse_args()
@@ -120,22 +123,35 @@ def main():
     pipe.nli_probs = cached_nli
 
     old_scores = {}
-    old_csv = BASE_DIR / "results" / f"per_question_{args.split}.csv"
-    if args.reuse_judge and old_csv.exists():
-        old = pd.read_csv(old_csv)
-        for _, row in old.iterrows():
+    reused_rows = []
+    old_csv = BASE_DIR / "results" / f"per_question_{args.split}{args.suffix}.csv"
+    old_df = pd.read_csv(old_csv) if old_csv.exists() else pd.DataFrame()
+    if args.reuse_judge and not old_df.empty:
+        for _, row in old_df.iterrows():
             if row["system"] in args.reuse_judge and pd.notna(row.get("correctness")):
                 old_scores[(row["system"], row["question_id"])] = float(row["correctness"])
 
     all_runs = {}
     for system in SYSTEMS:
-        path = RUNS_DIR / f"{system}_{args.split}.jsonl"
+        path = RUNS_DIR / f"{system}_{args.split}{args.suffix}.jsonl"
         if path.exists():
             all_runs[system] = [json.loads(l) for l in open(path, encoding="utf-8") if l.strip()]
+    common_qids = None
     if args.common_only and all_runs:
-        common = set.intersection(*[{r["question_id"] for r in rs} for rs in all_runs.values()])
-        all_runs = {s: [r for r in rs if r["question_id"] in common] for s, rs in all_runs.items()}
-        print(f"common_only: scoring {len(common)} questions present in all systems: {sorted(all_runs)}")
+        common_qids = set.intersection(*[{r["question_id"] for r in rs} for rs in all_runs.values()])
+        all_runs = {s: [r for r in rs if r["question_id"] in common_qids] for s, rs in all_runs.items()}
+        print(f"common_only: scoring {len(common_qids)} questions present in all systems: {sorted(all_runs)}")
+
+    if args.reuse_eval and not old_df.empty:
+        reuse_set = set(args.reuse_eval) & set(all_runs)
+        sub = old_df[old_df["system"].isin(reuse_set)]
+        if common_qids is not None:
+            sub = sub[sub["question_id"].isin(common_qids)]
+        if not sub.empty:
+            reused_rows = sub.to_dict("records")
+            for s in reuse_set:
+                all_runs.pop(s, None)
+            print(f"reuse_eval: reused cached metrics for {sorted(reuse_set)}")
 
     base_pools = {}
     def base_pool(qid):
@@ -148,7 +164,7 @@ def main():
             base_pools[qid] = list(dict.fromkeys(texts))
         return base_pools[qid]
 
-    per_q = []
+    per_q = list(reused_rows)
     for system, runs in all_runs.items():
         print(f"scoring {system} ({len(runs)} answers)...", flush=True)
         for idx, r in enumerate(runs, 1):
@@ -225,7 +241,7 @@ def main():
     summary = pd.DataFrame(out)
     RUNS_DIR.parent.mkdir(exist_ok=True)
     df.to_csv(old_csv, index=False)
-    summary.to_csv(BASE_DIR / "results" / f"generation_summary_{args.split}.csv", index=False)
+    summary.to_csv(BASE_DIR / "results" / f"generation_summary_{args.split}{args.suffix}.csv", index=False)
     print(summary.to_string(index=False))
 
 

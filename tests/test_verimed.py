@@ -175,6 +175,32 @@ class TestPipeline(unittest.TestCase):
         self.assertGreater(out.loc[0, "p_holm_all"], out.loc[0, "p_value"])
         self.assertEqual(out.loc[1, "p_holm"], 0.044)
 
+    def test_audit_sample_scores_against_stored_auto_label(self):
+        import pandas as pd
+        import tempfile
+        from src import audit_sample
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            orig = (audit_sample.CLAIMS_CSV, audit_sample.CLAIMS_KEY_CSV,
+                    audit_sample.ANSWERS_CSV, audit_sample.ANSWERS_KEY_CSV)
+            try:
+                audit_sample.CLAIMS_CSV = p / "claims.csv"
+                audit_sample.CLAIMS_KEY_CSV = p / "claims_key.csv"
+                audit_sample.ANSWERS_CSV = p / "missing_a.csv"
+                audit_sample.ANSWERS_KEY_CSV = p / "missing_ak.csv"
+                pd.DataFrame([
+                    {"sample_id": "C01", "human_supported": 1},
+                    {"sample_id": "C02", "human_supported": 0},
+                ]).to_csv(audit_sample.CLAIMS_CSV, index=False)
+                pd.DataFrame([
+                    {"sample_id": "C01", "system": "M5", "question_id": "q1", "auto_entail": 0.9, "auto_label": 1},
+                    {"sample_id": "C02", "system": "M2", "question_id": "q2", "auto_entail": 0.1, "auto_label": 0},
+                ]).to_csv(audit_sample.CLAIMS_KEY_CSV, index=False)
+                audit_sample.score_samples()
+            finally:
+                (audit_sample.CLAIMS_CSV, audit_sample.CLAIMS_KEY_CSV,
+                 audit_sample.ANSWERS_CSV, audit_sample.ANSWERS_KEY_CSV) = orig
+
 
 class TestTopicFilter(unittest.TestCase):
     def test_mesh_rules(self):

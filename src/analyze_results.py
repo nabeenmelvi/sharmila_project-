@@ -275,6 +275,20 @@ def render_ieee_markdown(sig_df: pd.DataFrame, prof_df: pd.DataFrame, abl_df: pd
         lines.append(df_to_markdown(abl_df))
         lines.append("")
 
+    hyb_path = RESULTS_DIR / "generation_summary_test_hybrid.csv"
+    if hyb_path.exists():
+        lines.extend(["## Table VI: Hybrid RRF Generation Results (`test_hybrid`)", ""])
+        lines.append(df_to_markdown(pd.read_csv(hyb_path)))
+        lines.append("")
+
+    for label_pqa, pqa_name in (("Normal Retrieval", "pubmedqa_summary.csv"),
+                                 ("Leave-One-Out (`--exclude_gold`)", "pubmedqa_loo_summary.csv")):
+        pqa_path = RESULTS_DIR / pqa_name
+        if pqa_path.exists():
+            lines.extend([f"## PubMedQA Benchmark: {label_pqa}", ""])
+            lines.append(df_to_markdown(pd.read_csv(pqa_path)))
+            lines.append("")
+
     if repro:
         lines.extend(["## Reproducibility Check (`M6_test_b030` vs `M6_test_b030_run2`)", ""])
         lines.append(f"- Common questions: `{repro['n_common']}`")
@@ -384,7 +398,30 @@ def main():
         abl_df = abl_df[cols]
     abl_df.to_csv(abl_out, index=False)
 
-    # 4. Reproducibility check between repeated b=0.30 M6 runs
+    # 4. Hybrid vs Dense paired comparison (if per_question_<split>_hybrid.csv exists)
+    hyb_q_path = RESULTS_DIR / f"per_question_{args.split}_hybrid.csv"
+    hyb_cmp_df = pd.DataFrame()
+    if per_q_path.exists() and hyb_q_path.exists():
+        df_d = pd.read_csv(per_q_path)
+        df_h = pd.read_csv(hyb_q_path)
+        df_d["system"] = df_d["system"].astype(str) + "_dense"
+        df_h["system"] = df_h["system"].astype(str) + "_hybrid"
+        df_both = pd.concat([df_d, df_h], ignore_index=True)
+        hyb_rows = []
+        for s in ("M2", "M5", "M6", "M7"):
+            for metric in ("retrieved_faithfulness", "unsupported_common_pool_rate",
+                           "citation_accuracy", "correctness", "latency_s"):
+                if metric not in df_both.columns:
+                    continue
+                row = paired_wilcoxon(df_both, f"{s}_hybrid", f"{s}_dense", metric)
+                if row["n_pairs"] == 0:
+                    continue
+                row["hypothesis"] = f"{s} Hybrid RRF vs Dense"
+                hyb_rows.append(row)
+        hyb_cmp_df = apply_holm_correction(pd.DataFrame(hyb_rows))
+        hyb_cmp_df.to_csv(RESULTS_DIR / f"hybrid_vs_dense_{args.split}.csv", index=False)
+
+    # 5. Reproducibility check between repeated b=0.30 M6 runs
     repro = check_reproducibility(
         RUNS_DIR / f"M6_{args.split}_b030.jsonl",
         RUNS_DIR / f"M6_{args.split}_b030_run2.jsonl",

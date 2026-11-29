@@ -1,0 +1,6 @@
+kind,setting,dev_n,gold_at_5,high_evid_share,guideline_share,tier_thresholds
+relevance_gate,none,15,0.867,0.813,0.44,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}"
+relevance_gate,gate_0.20,15,0.867,0.573,0.333,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}"
+relevance_gate,gate_0.15,15,0.867,0.533,0.293,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}"
+relevance_gate,gate_0.12,15,0.867,0.493,0.267,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}"
+relevance_gate,gate_0.08,15,0.867,0.453,0.24,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}"
