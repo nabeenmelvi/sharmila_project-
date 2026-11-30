@@ -297,6 +297,23 @@ def render_ieee_markdown(sig_df: pd.DataFrame, prof_df: pd.DataFrame, abl_df: pd
             lines.append(df_to_markdown(pd.read_csv(pqa_path)))
             lines.append("")
 
+    nli_cal_csv = RESULTS_DIR / "nli_calibration.csv"
+    if nli_cal_csv.exists():
+        lines.extend(["## NLI Auditor Calibration Sweep (`human_audit_claims.csv`)", ""])
+        lines.append(df_to_markdown(pd.read_csv(nli_cal_csv)))
+        lines.append("")
+
+    dev_cal_json = RESULTS_DIR / "nli_calibration.json"
+    if dev_cal_json.exists():
+        cal = json.loads(dev_cal_json.read_text(encoding="utf-8"))
+        lines.extend(["## DEV Threshold Sensitivity Check (`dev_claims_to_label.csv`)", ""])
+        lines.append(f"- Labelled DEV claims: `{cal.get('n_labelled')}`")
+        lines.append(f"- Candidate max-balanced-accuracy threshold: `{cal.get('entail_threshold')}` "
+                     f"(balanced acc `{cal.get('balanced_accuracy')}`, 95% CI `{cal.get('ci95')}`, F1 `{cal.get('f1')}`)")
+        lines.append(f"- Fixed baseline `0.50` balanced acc: `{cal.get('current_0_50_balanced_accuracy')}` "
+                     "(wide CI > 0.20, so `0.50` is retained as frozen default)")
+        lines.append("")
+
     if repro:
         lines.extend(["## Reproducibility Check (`M6_test_b030` vs `M6_test_b030_run2`)", ""])
         lines.append(f"- Common questions: `{repro['n_common']}`")

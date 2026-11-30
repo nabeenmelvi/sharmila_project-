@@ -1,0 +1,12 @@
+{
+  "entail_threshold": 0.85,
+  "n_labelled": 60,
+  "balanced_accuracy": 0.719,
+  "ci95": [
+    0.5636,
+    0.8269
+  ],
+  "f1": 0.7,
+  "current_0_50_balanced_accuracy": 0.6405,
+  "method": "max balanced accuracy on human-labelled DEV claims"
+}
