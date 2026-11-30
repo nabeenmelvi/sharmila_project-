@@ -1,0 +1,21 @@
+comparison,metric,n_pairs,mean_a,mean_b,mean_diff,rank_biserial_r,wilcoxon_stat,p_value,significant_0_05,hypothesis,p_holm,significant_holm_0_05,p_holm_all,significant_holm_all_0_05
+M2_hybrid vs M2_dense,retrieved_faithfulness,64,0.416,0.3544,0.0617,0.268,448.5,0.102747,False,M2 Hybrid RRF vs Dense,0.308241,False,1.0,False
+M2_hybrid vs M2_dense,unsupported_common_pool_rate,64,0.5531,0.5917,-0.0386,-0.146,588.5,0.359846,False,M2 Hybrid RRF vs Dense,0.719692,False,1.0,False
+M2_hybrid vs M2_dense,citation_accuracy,63,0.3675,0.3246,0.0429,0.165,248.5,0.401925,False,M2 Hybrid RRF vs Dense,0.724842,False,1.0,False
+M2_hybrid vs M2_dense,correctness,64,0.7969,0.7812,0.0156,0.167,32.5,0.563703,False,M2 Hybrid RRF vs Dense,1.0,False,1.0,False
+M2_hybrid vs M2_dense,latency_s,64,10.357,10.3194,0.0377,-0.003,1005.0,0.983614,False,M2 Hybrid RRF vs Dense,1.0,False,1.0,False
+M5_hybrid vs M5_dense,retrieved_faithfulness,64,0.6987,0.781,-0.0823,-0.346,450.5,0.029763,True,M5 Hybrid RRF vs Dense,0.119052,False,0.535734,False
+M5_hybrid vs M5_dense,unsupported_common_pool_rate,64,0.2811,0.1821,0.099,0.419,341.5,0.011421,True,M5 Hybrid RRF vs Dense,0.045684,True,0.22842,False
+M5_hybrid vs M5_dense,citation_accuracy,62,0.7462,0.8049,-0.0587,-0.264,415.0,0.114537,False,M5 Hybrid RRF vs Dense,0.458148,False,1.0,False
+M5_hybrid vs M5_dense,correctness,64,0.7031,0.7422,-0.0391,-0.294,48.0,0.251349,False,M5 Hybrid RRF vs Dense,0.754047,False,1.0,False
+M5_hybrid vs M5_dense,latency_s,64,73.5434,77.2841,-3.7406,-0.134,901.0,0.352597,False,M5 Hybrid RRF vs Dense,1.0,False,1.0,False
+M6_hybrid vs M6_dense,retrieved_faithfulness,64,0.7302,0.7699,-0.0397,-0.214,220.5,0.283496,False,M6 Hybrid RRF vs Dense,0.566992,False,1.0,False
+M6_hybrid vs M6_dense,unsupported_common_pool_rate,64,0.2605,0.2152,0.0453,0.246,211.5,0.21729,False,M6 Hybrid RRF vs Dense,0.65187,False,1.0,False
+M6_hybrid vs M6_dense,citation_accuracy,61,0.7437,0.7938,-0.05,-0.308,161.0,0.141295,False,M6 Hybrid RRF vs Dense,0.458148,False,1.0,False
+M6_hybrid vs M6_dense,correctness,64,0.7578,0.6875,0.0703,0.6,24.0,0.020137,True,M6 Hybrid RRF vs Dense,0.080548,False,0.382603,False
+M6_hybrid vs M6_dense,latency_s,64,68.1598,72.7216,-4.5617,-0.067,970.0,0.639695,False,M6 Hybrid RRF vs Dense,1.0,False,1.0,False
+M7_hybrid vs M7_dense,retrieved_faithfulness,64,0.6729,0.6657,0.0073,-0.098,69.0,0.722115,False,M7 Hybrid RRF vs Dense,0.722115,False,1.0,False
+M7_hybrid vs M7_dense,unsupported_common_pool_rate,64,0.3326,0.3415,-0.0088,-0.026,74.5,0.92419,False,M7 Hybrid RRF vs Dense,0.92419,False,1.0,False
+M7_hybrid vs M7_dense,citation_accuracy,53,0.7776,0.794,-0.0164,-0.267,44.0,0.362421,False,M7 Hybrid RRF vs Dense,0.724842,False,1.0,False
+M7_hybrid vs M7_dense,correctness,64,0.6328,0.6328,0.0,0.0,39.0,1.0,False,M7 Hybrid RRF vs Dense,1.0,False,1.0,False
+M7_hybrid vs M7_dense,latency_s,64,65.8819,88.4252,-22.5433,-0.277,751.5,0.053687,False,M7 Hybrid RRF vs Dense,0.214748,False,0.912679,False

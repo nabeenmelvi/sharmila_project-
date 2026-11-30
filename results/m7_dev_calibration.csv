@@ -1,6 +1,9 @@
-kind,setting,dev_n,gold_at_5,high_evid_share,guideline_share,tier_thresholds
-relevance_gate,none,15,0.867,0.813,0.44,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}"
-relevance_gate,gate_0.20,15,0.867,0.573,0.333,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}"
-relevance_gate,gate_0.15,15,0.867,0.533,0.293,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}"
-relevance_gate,gate_0.12,15,0.867,0.493,0.267,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}"
-relevance_gate,gate_0.08,15,0.867,0.453,0.24,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}"
+kind,setting,dev_n,gold_at_5,high_evid_share,guideline_share,tier_thresholds,claim_accept_rate,claim_reject_rate
+relevance_gate,none,15,0.867,0.813,0.44,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}",,
+relevance_gate,gate_0.20,15,0.867,0.573,0.333,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}",,
+relevance_gate,gate_0.15,15,0.867,0.533,0.293,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}",,
+relevance_gate,gate_0.12,15,0.867,0.493,0.267,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}",,
+relevance_gate,gate_0.08,15,0.867,0.453,0.24,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}",,
+tier_preset_dev_claims,flat_0.50,15,,,,"{'guideline': 0.5, 'systematic_review': 0.5, 'rct': 0.5, 'observational': 0.5, 'review': 0.5, 'other': 0.5}",0.328,0.672
+tier_preset_dev_claims,calibrated_0.45_0.55,15,,,,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.52, 'review': 0.55, 'other': 0.55}",0.328,0.672
+tier_preset_dev_claims,strict_0.45_0.65,15,,,,"{'guideline': 0.45, 'systematic_review': 0.48, 'rct': 0.5, 'observational': 0.58, 'review': 0.62, 'other': 0.65}",0.319,0.681

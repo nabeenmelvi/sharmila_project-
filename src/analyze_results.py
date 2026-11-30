@@ -246,8 +246,10 @@ def render_ieee_markdown(sig_df: pd.DataFrame, prof_df: pd.DataFrame, abl_df: pd
     lines = ["# VeriMed-RAG IEEE Tables & Statistical Summary", ""]
     gen_path = RESULTS_DIR / "generation_summary_test.csv"
     if gen_path.exists():
-        lines.extend(["## Table I: Main Generation Results (`n=40`, Test Split)", ""])
-        lines.append(df_to_markdown(pd.read_csv(gen_path)))
+        gen_df = pd.read_csv(gen_path)
+        n_gen = int(gen_df["n"].max()) if not gen_df.empty and "n" in gen_df.columns else 0
+        lines.extend([f"## Table I: Main Generation Results (`n={n_gen}`, Test Split)", ""])
+        lines.append(df_to_markdown(gen_df))
         lines.append("")
 
     ir_path = RESULTS_DIR / "evaluation_summary.csv"
@@ -279,6 +281,12 @@ def render_ieee_markdown(sig_df: pd.DataFrame, prof_df: pd.DataFrame, abl_df: pd
     if hyb_path.exists():
         lines.extend(["## Table VI: Hybrid RRF Generation Results (`test_hybrid`)", ""])
         lines.append(df_to_markdown(pd.read_csv(hyb_path)))
+        lines.append("")
+
+    hyb_cmp_path = RESULTS_DIR / "hybrid_vs_dense_test.csv"
+    if hyb_cmp_path.exists():
+        lines.extend(["## Table VIb: Paired Wilcoxon Tests (Hybrid RRF vs. Dense)", ""])
+        lines.append(df_to_markdown(pd.read_csv(hyb_cmp_path)))
         lines.append("")
 
     for label_pqa, pqa_name in (("Normal Retrieval", "pubmedqa_summary.csv"),
