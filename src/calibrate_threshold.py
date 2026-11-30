@@ -56,17 +56,18 @@ def make(n, seed, systems, split):
         if not p.exists():
             print(f"skip {s}: {p.name} not found")
             continue
-        for line in open(p, encoding="utf-8"):
-            r = json.loads(line)
-            wins = [w for c in r.get("contexts", []) for w in _windows(c["chunk_text"])]
-            for c in r.get("claims", []):
-                if c.get("entail") is None:
-                    continue
-                st = _tokens(c["claim"])
-                top = sorted(wins, key=lambda w: len(st & _tokens(w)), reverse=True)[:3]
-                cands.append(dict(system=s, question_id=r["question_id"], question=r["question"],
-                                  claim=c["claim"], entail=float(c["entail"]),
-                                  contra=float(c.get("contra", 0.0)), evidence=" | ".join(top)))
+        with open(p, encoding="utf-8") as fh:
+            for line in fh:
+                r = json.loads(line)
+                wins = [w for c in r.get("contexts", []) for w in _windows(c["chunk_text"])]
+                for c in r.get("claims", []):
+                    if c.get("entail") is None:
+                        continue
+                    st = _tokens(c["claim"])
+                    top = sorted(wins, key=lambda w: len(st & _tokens(w)), reverse=True)[:3]
+                    cands.append(dict(system=s, question_id=r["question_id"], question=r["question"],
+                                      claim=c["claim"], entail=float(c["entail"]),
+                                      contra=float(c.get("contra", 0.0)), evidence=" | ".join(top)))
     if not cands:
         print("No claims found. Run M5/M6 on the dev split first.")
         return
@@ -141,12 +142,52 @@ def score():
     print(f"Saved {OUT.name}. Freeze this value BEFORE running anything on the test split.")
 
 
+def interactive():
+    """Walk through unlabeled dev_claims_to_label.csv claims in terminal, saving each answer."""
+    import textwrap
+    if not SHEET.exists():
+        print(f"Missing {SHEET.name}. Run: python src/calibrate_threshold.py make --n 60")
+        return
+    df = pd.read_csv(SHEET)
+    todo = df[df["human_supported"].isna()].index.tolist()
+    print(f"\n--- Dev Calibration Claims ({len(todo)} remaining of {len(df)}) ---")
+    for n, idx in enumerate(todo, 1):
+        row = df.loc[idx]
+        print("=" * 100)
+        print(f"[Dev Claim {n}/{len(todo)}] {row['sample_id']}")
+        print(textwrap.fill(f"QUESTION: {row['question']}", 100, subsequent_indent="    "))
+        print(textwrap.fill(f"CLAIM: {row['claim']}", 100, subsequent_indent="    "))
+        for j, p in enumerate(str(row["evidence_passages"]).split(" | "), 1):
+            print(textwrap.fill(f"EVIDENCE {j}: {p}", 100, subsequent_indent="    "))
+        while True:
+            cmd = input("\nSupported by evidence? [1]=yes  [0]=no  [s]=save & stop > ").strip().lower()
+            if cmd in {"1", "yes", "y"}:
+                df.at[idx, "human_supported"] = 1
+                df.to_csv(SHEET, index=False, encoding="utf-8-sig")
+                break
+            if cmd in {"0", "no", "n"}:
+                df.at[idx, "human_supported"] = 0
+                df.to_csv(SHEET, index=False, encoding="utf-8-sig")
+                break
+            if cmd in {"s", "save", "stop", "q", "quit"}:
+                df.to_csv(SHEET, index=False, encoding="utf-8-sig")
+                print("Saved dev calibration progress. Run `python src/calibrate_threshold.py interactive` to resume.")
+                return
+    print("\nAll dev calibration claims labeled! Scoring...\n")
+    score()
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["make", "score"])
+    ap.add_argument("mode", choices=["make", "interactive", "score"])
     ap.add_argument("--n", type=int, default=60)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--systems", nargs="+", default=["M5", "M6"])
     ap.add_argument("--split", default="dev")
     a = ap.parse_args()
-    make(a.n, a.seed, a.systems, a.split) if a.mode == "make" else score()
+    if a.mode == "make":
+        make(a.n, a.seed, a.systems, a.split)
+    elif a.mode == "interactive":
+        interactive()
+    else:
+        score()
